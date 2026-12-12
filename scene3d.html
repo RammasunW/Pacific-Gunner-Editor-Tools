@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pacific Gunner · 3D preview</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #0f1922; color: #edf3f7; font: 14px system-ui, sans-serif;
+         height: 100dvh; display: grid; grid-template-rows: auto 1fr auto }
+  header, footer { padding: 12px 18px; background: #162633 }
+  header { display: flex; gap: 12px 20px; align-items: center; flex-wrap: wrap }
+  h1 { font-size: 16px; margin: 0; overflow-wrap: anywhere }
+  #layers { display: flex; gap: 8px 14px; flex-wrap: wrap }
+  label { white-space: nowrap }
+  input { accent-color: #83d6fb; vertical-align: middle }
+  button, select { background: #223746; color: inherit; border: 1px solid #597586;
+                   border-radius: 5px; padding: 5px 8px; font: inherit }
+  select { max-width: min(360px, 75vw) }
+  canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: grab }
+  canvas:active { cursor: grabbing }
+  footer { color: #c6d6df; display: flex; flex-wrap: wrap; gap: 4px 20px }
+  #status { color: #fbd994; margin-left: auto }
+  main { position: relative; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto }
+  #gun-markers { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+  #gun-markers span { position: absolute; transform: translate(5px, -100%); color: #fff2cb;
+                      background: #17212c; border-radius: 3px; padding: 0 4px; white-space: nowrap }
+  .axes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px }
+  #placement fieldset { margin: 0; padding: 4px; min-width: 0; border: 1px solid #597586 }
+  aside { width: min(300px, 38vw); min-width: 175px; padding: 12px; overflow: auto;
+          background: #162633; border-left: 1px solid #355160 }
+  aside section { display: grid; gap: 8px; margin-bottom: 15px }
+  aside h2 { font-size: 14px; margin: 0 }
+  aside label { white-space: normal }
+  aside select, aside input { min-width: 0; width: 100% }
+  aside input { color: inherit; background: #101c25; border: 1px solid #597586; border-radius: 4px; padding: 4px }
+  .row { display: flex; flex-wrap: wrap; gap: 5px }
+  #fields { display: grid; gap: 5px }
+  #fields label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6px }
+  #edit-status { display: block; color: #fbd994; white-space: pre-line; overflow-wrap: anywhere }
+  .picking { cursor: crosshair }
+  [hidden] { display: none !important }
+</style>
+<header>
+  <h1 id="level">3D preview</h1>
+  <div id="layers">
+    <label><input type="checkbox" id="world">World meshes</label>
+    <label><input type="checkbox" id="ground">Heightmap</label>
+    <label><input type="checkbox" id="models" checked>Models</label>
+    <label><input type="checkbox" id="routes" checked>Routes</label>
+    <label><input type="checkbox" id="markers">Markers</label>
+  </div>
+  <select id="focus" aria-label="Focus on a placement"><option value="">Focus on a placement…</option></select>
+  <button id="reset">Reset camera</button>
+</header>
+<main>
+  <canvas aria-label="3D level preview"></canvas>
+  <div id="gun-markers" aria-hidden="true" hidden></div>
+  <aside id="editor" aria-label="Level editing" hidden>
+    <section>
+      <h2>Level</h2>
+      <div class="row">
+        <button id="open-insert">Insert spawn…</button>
+        <button data-action="save">Save level and points</button>
+      </div>
+      <select id="spawn" aria-label="Select a spawn"></select>
+    </section>
+    <section id="insert-panel" hidden>
+      <h2>Insert spawn</h2>
+      <form id="insert-form">
+        <label>Relative to <select name="anchor" required></select></label>
+        <label>Insert <select name="where"><option>before</option><option>after</option></select></label>
+        <label>Command <select name="command"><option value="event_add_entity:">Point spawn</option>
+          <option value="event_add_entity_gun:">Gun spawn</option><option value="event_add_entity3:">Aircraft spawn</option></select></label>
+        <label>Delay <input name="delay" value="0.0" required></label>
+        <label>Faction <select name="faction"><option>enemy</option><option>friend</option></select></label>
+        <label>Entity definition <input name="entity" required list="insert-entity-names" autocomplete="off"></label>
+        <datalist id="insert-entity-names"></datalist>
+        <label>Point name or aircraft path <input name="placement" required></label>
+        <div class="row"><button id="pick-insert" type="button">Pick new placement</button>
+          <button id="clear-insert-pick" type="button" hidden>Use existing point</button></div>
+        <output id="insert-position"></output>
+        <label id="insert-extra1" hidden>Gun / formation <input name="extra1"></label>
+        <label id="insert-extra2" hidden>Gun facing / wave <input name="extra2"></label>
+        <div class="row"><button type="submit">Insert spawn</button><button id="cancel-insert" type="button">Cancel</button></div>
+      </form>
+    </section>
+    <section id="placement" hidden>
+      <h2 id="point-name">Placement</h2>
+      <button id="move">Move on terrain</button>
+      <fieldset><legend>Position</legend><div class="axes">
+        <label>X<input id="position-x" type="number" step="any" required></label>
+        <label>Y<input id="position-y" type="number" step="any" required></label>
+        <label>Z<input id="position-z" type="number" step="any" required></label>
+      </div></fieldset>
+      <fieldset><legend>Rotation (degrees)</legend><div class="axes">
+        <label>X<input id="rotation-x" type="number" step="any" required></label>
+        <label>Y<input id="rotation-y" type="number" step="any" required></label>
+        <label>Z<input id="rotation-z" type="number" step="any" required></label>
+      </div></fieldset>
+      <div class="row"><button id="apply-placement">Apply placement</button><button id="cancel-placement">Cancel</button></div>
+    </section>
+    <section id="spawn-edit" hidden>
+      <h2>Spawn properties</h2>
+      <div id="fields"></div>
+      <datalist id="spawn-entity-names"></datalist>
+      <div class="row">
+        <button id="center">Pick ellipse center</button>
+        <button id="preview-fields">Preview</button>
+        <button id="apply-fields">Apply spawn</button>
+        <button id="discard-fields">Discard edits</button>
+      </div>
+      <div class="row">
+        <button data-action="add_gun">Add gun</button>
+        <button data-action="earlier">Gun earlier</button>
+        <button data-action="later">Gun later</button>
+        <button data-action="remove">Remove spawn…</button>
+      </div>
+    </section>
+    <output id="edit-status" role="status"></output>
+  </aside>
+</main>
+<footer>
+  <span>Drag to orbit · Shift-drag or right-drag to pan · Scroll to zoom</span>
+  <span id="status" role="status"></span>
+</footer>
+<script id="data" type="application/json">__SCENE_DATA__</script>
+<script>
+"use strict";
+let scene = JSON.parse(document.getElementById("data").textContent);
+const live = scene === null;
+document.getElementById("data").remove();
+const element = id => document.getElementById(id);
+const canvas = document.querySelector("canvas");
+const gl = canvas.getContext("webgl2", { antialias: true });
+
+function preview() {
+  if (!gl) throw Error("WebGL 2 is unavailable in this browser.");
+  const vertex = `#version 300 es
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec2 texcoord;
+    uniform mat4 model;
+    uniform vec3 eye, right, up, forward;
+    uniform vec4 projection;
+    uniform float pointSize;
+    out vec3 worldPosition;
+    out vec2 uv;
+    void main() {
+      worldPosition = (model * vec4(position, 1)).xyz;
+      vec3 p = worldPosition - eye;
+      float depth = dot(forward, p);
+      gl_Position = vec4(dot(right, p) * projection.x, dot(up, p) * projection.y,
+                         depth * projection.z + projection.w, depth);
+      gl_PointSize = pointSize;
+      uv = texcoord;
+    }`;
+  const fragment = `#version 300 es
+    precision highp float;
+    uniform int style;
+    uniform vec3 tint;
+    uniform bool textured;
+    uniform sampler2D bitmap;
+    in vec3 worldPosition;
+    in vec2 uv;
+    out vec4 color;
+    void main() {
+      vec3 base = tint;
+      if (style == 3 || style == 5) {
+        if (distance(gl_PointCoord, vec2(0.5)) > 0.5) discard;
+        color = vec4(base, 1);
+        return;
+      }
+      if (style == 1) {
+        float h = worldPosition.y;
+        base = mix(vec3(0.21, 0.44, 0.55), vec3(0.77, 0.68, 0.46), smoothstep(0.0, 12.0, h));
+        base = mix(base, vec3(0.29, 0.49, 0.25), smoothstep(12.0, 100.0, h));
+        base = mix(base, vec3(0.62, 0.57, 0.46), smoothstep(200.0, 900.0, h));
+      }
+      if (textured) {
+        vec4 texel = texture(bitmap, uv);
+        if (texel.a < 0.18) discard;
+        if (style == 0) base = texel.rgb;
+      }
+      if (style == 0 || style == 1) {
+        vec3 normal = normalize(cross(dFdx(worldPosition), dFdy(worldPosition)));
+        base *= 0.65 + 0.35 * abs(dot(normal, normalize(vec3(-0.4, 0.85, 0.35))));
+      }
+      color = vec4(base, 1);
+    }`;
+  const program = gl.createProgram();
+  for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const uniform = Object.fromEntries(
+    ["model", "eye", "right", "up", "forward", "projection", "pointSize", "style", "tint", "textured", "bitmap"]
+      .map(name => [name, gl.getUniformLocation(program, name)]));
+  gl.uniform1i(uniform.bitmap, 0);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.62, 0.72, 0.77, 1);
+
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const buffer = (target, data) => {
+    const id = gl.createBuffer();
+    gl.bindBuffer(target, id);
+    gl.bufferData(target, data, gl.STATIC_DRAW);
+    return id;
+  };
+  const decode = (encoded, Type) => new Type((Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(encoded)
+    : Uint8Array.from(atob(encoded), c => c.charCodeAt(0))).buffer);
+  function upload(vertices, indices) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const positions = buffer(gl.ARRAY_BUFFER, vertices);
+    let elements;
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, indices ? 20 : 0, 0);
+    gl.enableVertexAttribArray(0);
+    if (indices) {
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+      gl.enableVertexAttribArray(1);
+      elements = buffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    }
+    return { vao, positions, elements, count: indices ? indices.length : vertices.length / 3 };
+  }
+  function release(shape) {
+    gl.deleteVertexArray(shape.vao);
+    gl.deleteBuffer(shape.positions);
+    if (shape.elements) gl.deleteBuffer(shape.elements);
+  }
+  const meshes = new Map();
+  let routeBuffers = new Map();
+  let routes = [];
+  const markerBuffer = upload(new Float32Array());
+  let markerPositions = [];
+  const textures = new Map();
+  const empty = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, empty);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                new Uint8Array([255, 255, 255, 255]));
+  const texturesFailed = new Set();
+  function status() {
+    const warnings = [];
+    const activeTextures = new Set(scene.instances.map(instance => meshes.get(instance.mesh)?.texture));
+    const failed = [...texturesFailed].filter(name => activeTextures.has(name));
+    if (scene.unresolved) warnings.push(scene.unresolved + " unresolved placements");
+    if (scene.missing.length) warnings.push(scene.missing.length + " unavailable model definitions");
+    if (failed.length) warnings.push(failed.length + " unavailable textures");
+    element("status").textContent = warnings.join(" · ");
+    element("status").title = [...scene.missing, ...failed].join(", ");
+  }
+  const world = element("world");
+  const ground = element("ground");
+  for (const id of ["world", "ground", "models", "routes", "markers"]) {
+    element(id).addEventListener("change", () => {
+      if (id === "world" && world.checked) ground.checked = false;
+      if (id === "ground" && ground.checked) world.checked = false;
+      schedule();
+    });
+  }
+  const focus = element("focus");
+  let selected = -1;
+  let staged = null;
+  let pickMode = '';
+  focus.addEventListener("change", () => {
+    if (focus.value === "") return;
+    const index = Number(focus.value);
+    target = scene.markers[index].position.slice();
+    distance = Math.min(range * 0.13, 900);
+    if (live) selectMarker(index);
+    schedule();
+  });
+  let [x0, x1, z0, z1] = scene.bounds;
+  let range = Math.max(x1 - x0, z1 - z0, 100);
+  let yaw, pitch, target, distance, frame;
+  function reset() {
+    yaw = 0.65;
+    pitch = 0.78;
+    target = [(x0 + x1) / 2, 0, (z0 + z1) / 2];
+    distance = range * 1.55;
+    focus.value = "";
+    schedule();
+  }
+  function schedule() {
+    if (frame === undefined) frame = requestAnimationFrame(() => draw());
+  }
+  function basis() {
+    const sy = Math.sin(yaw), cy = Math.cos(yaw);
+    const sp = Math.sin(pitch), cp = Math.cos(pitch);
+    // Keep the horizontal projection in the game's left-handed coordinate system.
+    return { right: [-cy, 0, sy], up: [-sy * sp, cp, -cy * sp], forward: [-sy * cp, -sp, -cy * cp] };
+  }
+  function draw(picking = false) {
+    if (!picking) frame = undefined;
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(canvas.clientWidth * scale));
+    const height = Math.max(1, Math.round(canvas.clientHeight * scale));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(...(picking ? [0, 0, 0, 1] : [0.62, 0.72, 0.77, 1]));
+    if (picking) gl.disable(gl.DITHER);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const {right, up, forward} = basis();
+    const eye = target.map((value, axis) => value - distance * forward[axis]);
+    const near = Math.max(0.25, distance / 600), far = distance + range * 8;
+    const aspect = width / height;
+    const focal = 1.8 * Math.min(1, aspect);
+    gl.uniform4f(uniform.projection, focal / aspect, focal, (far + near) / (far - near),
+                 -2 * far * near / (far - near));
+    gl.uniform3fv(uniform.eye, eye);
+    gl.uniform3fv(uniform.right, right);
+    gl.uniform3fv(uniform.up, up);
+    gl.uniform3fv(uniform.forward, forward);
+    gl.uniform1f(uniform.pointSize, 7 * scale);
+    const colorId = index => [((index + 1) & 255) / 255, (((index + 1) >> 8) & 255) / 255, 0];
+    for (const {mesh, matrix, layer, marker} of scene.instances) {
+      if (layer !== "sea" && !element(layer).checked) continue;
+      const shape = meshes.get(mesh);
+      const texture = textures.get(shape.texture);
+      gl.bindTexture(gl.TEXTURE_2D, texture || empty);
+      gl.uniform1i(uniform.textured, Boolean(texture));
+      gl.uniformMatrix4fv(uniform.model, false, movedMatrix(matrix, marker));
+      gl.uniform1i(uniform.style, picking ? 2 : layer === "ground" ? 1 : layer === "sea" ? 2 : 0);
+      gl.uniform3fv(uniform.tint, picking ? colorId(marker ?? -1) : layer === "sea" ? [0.17, 0.36, 0.47] :
+                    layer === "world" ? [0.45, 0.52, 0.31] : [0.69, 0.72, 0.74]);
+      gl.bindVertexArray(shape.vao);
+      gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
+    }
+    gl.uniformMatrix4fv(uniform.model, false, identity);
+    gl.uniform1i(uniform.textured, false);
+    if (!picking) {
+      gl.uniform1i(uniform.style, 2);
+      const selectedPath = scene.aircraft_paths?.[editorState?.line];
+      const highlighted = [];
+      for (const route of routes) {
+        if (selectedPath !== undefined && route.path === selectedPath) {
+          highlighted.push(route);
+          continue;
+        }
+        if (!element("routes").checked) continue;
+        gl.uniform3fv(uniform.tint, route.aircraft ? [0.99, 0.68, 0.23] : [0.97, 0.4, 0.88]);
+        gl.bindVertexArray(route.vao);
+        gl.drawArrays(gl.LINE_STRIP, 0, route.count);
+      }
+      if (highlighted.length) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.uniform3f(uniform.tint, 0.32, 1, 1);
+        for (const route of highlighted) {
+          gl.bindVertexArray(route.vao);
+          gl.drawArrays(gl.LINE_STRIP, 0, route.count);
+        }
+        gl.enable(gl.DEPTH_TEST);
+      }
+    }
+    gl.uniform1i(uniform.style, picking ? 5 : 3);
+    gl.uniform1f(uniform.pointSize, (picking ? 15 : 7) * scale);
+    gl.uniform3f(uniform.tint, 0.43, 0.95, 1);
+    gl.bindVertexArray(markerBuffer.vao);
+    gl.disable(gl.DEPTH_TEST);
+    scene.markers.forEach((marker, index) => {
+      const aircraft = marker.aircraft && element("models").checked;
+      if (marker.fallback || aircraft || element("markers").checked || focus.value === String(index) || selected === index) {
+        if (picking) gl.uniform3fv(uniform.tint, colorId(index));
+        else {
+          gl.uniform1f(uniform.pointSize, (selected === index ? 8 : aircraft ? 4 : 7) * scale);
+          gl.uniform3fv(uniform.tint, selected !== index && marker.aircraft === "enemy"
+                        ? [1, 0.68, 0.27] : [0.43, 0.95, 1]);
+        }
+        const matrix = identity.slice();
+        if (staged && marker.point === staged.point) {
+          for (let i = 0; i < 3; i++) matrix[12+i] = staged.position[i] - marker.position[i];
+        }
+        gl.uniformMatrix4fv(uniform.model, false, matrix);
+        gl.drawArrays(gl.POINTS, index, 1);
+      }
+    });
+    gl.enable(gl.DEPTH_TEST);
+    if (picking) gl.enable(gl.DITHER);
+    else drawGunLabels({eye, right, up, forward, focal, aspect, near, far});
+  }
+  function drawGunLabels({eye, right, up, forward, focal, aspect, near, far}) {
+    const layer = element('gun-markers');
+    layer.hidden = !element('markers').checked;
+    if (layer.hidden) return;
+    const groups = new Map();
+    for (const marker of scene.markers) {
+      if (!marker.guns?.length) continue;
+      const position = staged && marker.point === staged.point ? staged.position : marker.position;
+      const key = position.join(',');
+      if (!groups.has(key)) groups.set(key, {position, guns: []});
+      groups.get(key).guns.push(...marker.guns);
+    }
+    let count = 0;
+    const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+    for (const {position, guns} of groups.values()) {
+      const offset = position.map((value, axis) => value - eye[axis]);
+      const depth = dot(forward, offset);
+      if (depth < near || depth > far) continue;
+      const x = dot(right, offset) * focal / (aspect * depth);
+      const y = dot(up, offset) * focal / depth;
+      if (Math.abs(x) > 1 || Math.abs(y) > 1) continue;
+      let label = layer.children[count++];
+      if (!label) label = layer.appendChild(document.createElement('span'));
+      const caption = guns.sort((a, b) => a - b).join(', ');
+      if (label.textContent !== caption) label.textContent = caption;
+      label.style.left = (x + 1) * canvas.clientWidth / 2 + 'px';
+      label.style.top = (1 - y) * canvas.clientHeight / 2 + 'px';
+    }
+    while (layer.children.length > count) layer.lastElementChild.remove();
+  }
+  function rotateVector(vector, angles, inverse = false) {
+    const radians = angles.map(value => value * Math.PI / 180 * (inverse ? -1 : 1));
+    const [sx, sy, sz] = radians.map(Math.sin);
+    const [cx, cy, cz] = radians.map(Math.cos);
+    const roll = ([x, y, z]) => [cz*x - sz*y, sz*x + cz*y, z];
+    // Placement pitch follows move.dat's sign convention.
+    const pitch = ([x, y, z]) => [x, cx*y + sx*z, -sx*y + cx*z];
+    const yaw = ([x, y, z]) => [cy*x + sy*z, y, -sy*x + cy*z];
+    return inverse ? roll(pitch(yaw(vector))) : yaw(pitch(roll(vector)));
+  }
+  function movedMatrix(matrix, index) {
+    const marker = scene.markers[index];
+    if (!staged || !marker || marker.point !== staged.point) return matrix;
+    const result = matrix.slice();
+    const delta = vector => rotateVector(rotateVector(vector, marker.angles, true), staged.angles);
+    for (let i = 0; i < 12; i += 4) result.splice(i, 3, ...delta(matrix.slice(i, i + 3)));
+    const offset = delta(staged.position.map((_value, i) => matrix[12 + i] - marker.position[i]));
+    for (let i = 0; i < 3; i++) result[12 + i] = staged.position[i] + offset[i];
+    return result;
+  }
+  function pickModel(event) {
+    const framebuffer = gl.createFramebuffer();
+    const ids = gl.createRenderbuffer();
+    const depth = gl.createRenderbuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    for (const [buffer, format, attachment] of [[ids, gl.RGBA8, gl.COLOR_ATTACHMENT0],
+                                                [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) {
+      gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
+      gl.renderbufferStorage(gl.RENDERBUFFER, format, canvas.width, canvas.height);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, attachment, gl.RENDERBUFFER, buffer);
+    }
+    draw(true);
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor((event.clientX - rect.left) * canvas.width / rect.width);
+    const y = canvas.height - 1 - Math.floor((event.clientY - rect.top) * canvas.height / rect.height);
+    const pixel = new Uint8Array(4);
+    gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(framebuffer);
+    gl.deleteRenderbuffer(ids);
+    gl.deleteRenderbuffer(depth);
+    const index = pixel[0] + 256 * pixel[1] - 1;
+    if (index >= 0 && index < scene.markers.length) selectMarker(index);
+  }
+  let height, heightShape;
+  function terrainY(x, z) {
+    if (!height) return 0;
+    const [rows, cols] = heightShape;
+    const col = Math.max(0, Math.min(cols - 1, Math.trunc(x / 50) + Math.floor(cols / 2) - 1));
+    const row = Math.max(0, Math.min(rows - 1, Math.trunc(z / 50) + Math.floor(rows / 2) - 1));
+    return Math.max(0, height[row * cols + col]);
+  }
+  function pickSurface(event, floating = false) {
+    const rect = canvas.getBoundingClientRect();
+    const focal = 1.8 * Math.min(1, rect.width / rect.height);
+    const sx = (2 * (event.clientX - rect.left) / rect.width - 1) * rect.width / rect.height / focal;
+    const sy = (1 - 2 * (event.clientY - rect.top) / rect.height) / focal;
+    const {right, up, forward} = basis();
+    const eye = target.map((value, i) => value - distance * forward[i]);
+    const ray = forward.map((value, i) => value + sx * right[i] + sy * up[i]);
+    let first = 0, last = distance + range * 8;
+    for (const [axis, low, high] of [[0, x0, x1], [2, z0, z1]]) {
+      if (Math.abs(ray[axis]) < 1e-10) {
+        if (eye[axis] < low || eye[axis] > high) return null;
+        continue;
+      }
+      const intersections = [(low - eye[axis]) / ray[axis], (high - eye[axis]) / ray[axis]];
+      first = Math.max(first, Math.min(...intersections));
+      last = Math.min(last, Math.max(...intersections));
+    }
+    if (last < first) return null;
+    const at = t => eye.map((value, i) => value + t * ray[i]);
+    if (floating) {
+      const t = -eye[1] / ray[1];
+      return t >= first && t <= last ? at(t) : null;
+    }
+    if (!height) return null;
+    // Traverse the height grid at each cell boundary. Each cell has one gameplay height.
+    const times = [first, last];
+    for (const [axis, low, high] of [[0, x0, x1], [2, z0, z1]]) {
+      if (Math.abs(ray[axis]) < 1e-10) continue;
+      for (let grid = Math.ceil(low / 50) * 50; grid < high; grid += 50) {
+        const t = (grid - eye[axis]) / ray[axis];
+        if (t > first && t < last) times.push(t);
+      }
+    }
+    times.sort((a, b) => a - b);
+    for (let i = 1; i < times.length; i++) {
+      const low = times[i-1], high = times[i];
+      if (high - low < 1e-9) continue;
+      const [x, , z] = at((low + high) / 2);
+      const y = terrainY(x, z);
+      const t = eye[1] + low * ray[1] <= y ? low : ray[1] < 0 ? (y - eye[1]) / ray[1] : Infinity;
+      if (t < high) {
+        const position = at(Math.min(high, t + 1e-7));
+        position[1] = terrainY(position[0], position[2]);
+        return position;
+      }
+    }
+    return null;
+  }
+  let drag;
+  canvas.addEventListener("pointerdown", event => {
+    drag = { x: event.clientX, y: event.clientY, pan: event.shiftKey || event.button === 2,
+             pick: event.button === 0 && !event.shiftKey && pickMode, moved: false };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("lostpointercapture", () => { drag = undefined; });
+  canvas.addEventListener("pointerup", event => {
+    if (!drag || !live || drag.pan || event.button !== 0) return;
+    if (drag.pick) surfaceInput(event, true);
+    else if (!drag.moved) pickModel(event);
+  });
+  canvas.addEventListener("contextmenu", event => event.preventDefault());
+  canvas.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    drag.moved = true;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (drag.pick) {
+      if (drag.pick === 'move') surfaceInput(event, false);
+      return;
+    }
+    if (drag.pan) {
+      const {right, up} = basis();
+      const factor = 2 * distance / (1.8 * Math.min(canvas.clientWidth, canvas.clientHeight));
+      target = target.map((value, i) => value + factor * (-right[i] * dx + up[i] * dy));
+    } else {
+      yaw += dx * 0.008;
+      pitch = Math.max(-0.45, Math.min(1.56, pitch + dy * 0.008));
+    }
+    schedule();
+  });
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1);
+    distance = Math.max(15, Math.min(range * 8, distance * Math.exp(delta * 0.001)));
+    schedule();
+  }, { passive: false });
+
+  let editorState;
+  let busy = false;
+  let refreshing = false;
+  let fieldDraft = false;
+  let fieldSignature = '';
+  let fieldsBase = {};
+  let spawnSignature = '';
+  let insertPosition = null;
+  const inserting = () => !element('insert-panel').hidden;
+  const fieldLabels = {
+    entity: 'Entity definition', aircraft_path: 'Aircraft path (name or ID)', formation_position: 'Formation position',
+    formation_id: 'Formation ID', id: 'Identifier', requires_alive: 'Requires alive ID', move: 'Movement',
+    turn_rate: 'Turn rate', speed: 'Speed multiplier', center_x: 'Center X', center_z: 'Center Z',
+    radius_x: 'Radius X', radius_z: 'Radius Z', rotation: 'Route rotation', direction: 'Direction',
+    gun: 'Gun station', gun_flag: 'Gun facing', attach_to: 'Attach to ID', gun_type: 'Weapon override'
+  };
+  const choices = {move: ['none', 'turn', 'circle', 'ellipse'], direction: ['positive', 'negative'],
+    gun_flag: ['0', '1'], formation_position: ['f0','f1','f2','f3','f4','f5','b0','b1','b2','b3','b4','b5']};
+  const tell = message => { element('edit-status').textContent = message; };
+  const axes = ['x', 'y', 'z'];
+  const positionInputs = axes.map(axis => element('position-' + axis));
+  const rotationInputs = axes.map(axis => element('rotation-' + axis));
+  const placementInputs = [...positionInputs, ...rotationInputs];
+  const validPlacement = () => placementInputs.every(input =>
+    input.validity.valid && Math.abs(input.valueAsNumber) <= 1e7);
+  function suggest(input, faction) {
+    const prefix = input.value.toLowerCase();
+    const names = editorState?.entity_names?.[faction.toLowerCase()] ?? [];
+    input.list.replaceChildren(...names.filter(name => name.toLowerCase().startsWith(prefix))
+      .map(name => new Option(name, name)));
+  }
+  const editingPick = mode => {
+    pickMode = mode;
+    canvas.classList.toggle('picking', Boolean(mode));
+  };
+  function refreshPlacement() {
+    const marker = scene.markers[selected];
+    element('placement').hidden = !marker?.point;
+    if (marker?.point) {
+      element('point-name').textContent = marker.point;
+      if (!staged) {
+        positionInputs.forEach((input, i) => { input.value = marker.position[i]; });
+        rotationInputs.forEach((input, i) => { input.value = marker.angles[i]; });
+      }
+      element('move').disabled = !height;
+    }
+    element('apply-placement').disabled = !staged || !validPlacement();
+    element('cancel-placement').disabled = !staged && pickMode !== 'move';
+  }
+  function stagePlacement() {
+    const marker = scene.markers[selected];
+    if (!marker?.point) return false;
+    staged ??= { point: marker.point, position: marker.position.slice(), angles: marker.angles.slice() };
+    return true;
+  }
+  function cancelPlacement() {
+    staged = null;
+    editingPick('');
+    refreshPlacement();
+    schedule();
+  }
+  function renderFields(state) {
+    const spawn = state.spawns.find(item => item.line === state.line);
+    element('spawn-edit').hidden = !spawn;
+    if (!spawn || fieldDraft) return;
+    element('center').hidden = spawn.aircraft || !height;
+    const signature = JSON.stringify([spawn.line, state.fields]);
+    if (signature === fieldSignature) return;
+    fieldSignature = signature;
+    fieldsBase = state.fields;
+    const controls = element('fields');
+    controls.replaceChildren();
+    for (const [key, caption] of Object.entries(fieldLabels)) {
+      if (['aircraft_path', 'formation_position', 'formation_id'].includes(key) && !spawn.aircraft) continue;
+      if (['move', 'turn_rate', 'speed', 'center_x', 'center_z', 'radius_x', 'radius_z', 'rotation', 'direction'].includes(key) && spawn.aircraft) continue;
+      if (['gun', 'gun_flag', 'attach_to', 'gun_type'].includes(key) && !spawn.gun) continue;
+      const label = document.createElement('label');
+      const input = document.createElement(choices[key] ? 'select' : 'input');
+      input.name = key;
+      for (const value of choices[key] || []) input.add(new Option(value, value));
+      input.value = state.fields[key];
+      if (key === 'entity') {
+        input.setAttribute('list', 'spawn-entity-names');
+        input.autocomplete = 'off';
+        input.addEventListener('input', () => suggest(input, spawn.faction));
+        input.addEventListener('focus', () => suggest(input, spawn.faction));
+      }
+      label.append(caption, input);
+      controls.append(label);
+    }
+    for (const button of document.querySelectorAll('[data-action="earlier"],[data-action="later"]')) {
+      button.hidden = !spawn.gun;
+    }
+  }
+  async function sync(state) {
+    if (state.revision !== scene.revision) {
+      if (staged || fieldDraft || inserting()) {
+        tell('The desktop changed. Discard the local draft to refresh the 3D view.');
+        return;
+      }
+      refreshing = true;
+      try {
+        const update = state.scene_update ?? await request('scene?' + scene.asset_cursor.join('.'));
+        if (staged || fieldDraft || inserting()) return;
+        installScene(update);
+        delete state.scene_update;
+        if (update.revision !== state.revision) {
+          state = await request('state');
+          if (state.revision !== update.revision) return;
+        }
+      } finally {
+        refreshing = false;
+      }
+    }
+    if (editorState && editorState.line !== state.line && (fieldDraft || staged)) {
+      tell('The desktop selection changed. Discard or cancel your local edit to follow it.');
+      return;
+    }
+    const previousLine = editorState?.line;
+    editorState = state;
+    const previous = selected;
+    selected = state.line === null ? -1 : scene.markers.findIndex(marker => marker.line === state.line);
+    if (selected < 0 && state.point) selected = scene.markers.findIndex(marker => marker.point === state.point);
+    if (previous !== selected && staged) cancelPlacement();
+    if (state.pick) editingPick(state.pick);
+    else if (pickMode === 'placement' || pickMode === 'center') editingPick('');
+    refreshPlacement();
+    const signature = JSON.stringify(state.spawns);
+    if (signature !== spawnSignature) {
+      spawnSignature = signature;
+      element('spawn').replaceChildren(new Option('Select a spawn…', ''),
+        ...state.spawns.map(spawn => new Option(spawn.label, spawn.line)));
+    }
+    element('spawn').value = state.line ?? '';
+    for (const button of [element('open-insert'), document.querySelector('[data-action="save"]')]) {
+      button.disabled = !scene.level;
+    }
+    renderFields(state);
+    if (state.pick === 'placement') {
+      tell('Click the gameplay surface to pick a placement for the desktop insert dialog.');
+    } else if (state.pick === 'center') {
+      tell('Click the gameplay surface to set the route center.');
+    } else if (!staged && !fieldDraft && !inserting() && !pickMode) {
+      tell(state.status);
+    }
+    if (previous !== selected || previousLine !== state.line) schedule();
+  }
+  async function request(endpoint, payload) {
+    const response = await fetch(endpoint, payload === undefined ? {} :
+      {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'The desktop editor session is unavailable.');
+    return result;
+  }
+  async function act(action, payload = {}, beforeSync = () => {}) {
+    if (busy || refreshing) return;
+    busy = true;
+    try {
+      const command = {action, revision: scene.revision, assets: scene.asset_cursor,
+        line: editorState?.line, ...payload};
+      if (['insert','remove','add_gun','earlier','later','save','surface'].includes(action)) {
+        tell('Check the desktop editor for any prompts.');
+      }
+      let state = await request('action', command);
+      if (state.confirm) {
+        if (!window.confirm(state.confirm)) return;
+        state = await request('action', {...command, shared: true});
+      }
+      beforeSync();
+      await sync(state);
+    } catch (error) {
+      tell(error.message);
+    } finally {
+      busy = false;
+    }
+  }
+  function selectMarker(index) {
+    if (staged || fieldDraft || inserting()) {
+      tell('Apply or discard your edits before changing selection.');
+      return;
+    }
+    const marker = scene.markers[index];
+    act('select', {line: marker.line ?? null, point: marker.point ?? null});
+  }
+  function surfaceInput(event, final) {
+    if (pickMode === 'move') {
+      if (!stagePlacement()) return;
+      const position = pickSurface(event, scene.markers[selected].float);
+      if (position) {
+        staged.position = position;
+        positionInputs.forEach((input, i) => { input.value = position[i]; });
+        tell(`Preview at X ${position[0].toFixed(1)}, Y ${position[1].toFixed(1)}, Z ${position[2].toFixed(1)}`);
+        refreshPlacement();
+        schedule();
+      }
+      return;
+    }
+    if (!final) return;
+    const position = pickSurface(event);
+    if (!position) { tell('Pick a location on the gameplay surface.'); return; }
+    if (pickMode === 'local-insert') {
+      insertPosition = [position[0], position[2]];
+      element('insert-position').textContent = `New placement at X ${position[0].toFixed(1)}, Y ${position[1].toFixed(1)}, Z ${position[2].toFixed(1)}`;
+      element('clear-insert-pick').hidden = false;
+      editingPick('');
+      tell('Name the new placement, then insert the spawn.');
+      return;
+    }
+    const action = pickMode === 'local-center' ? 'center' : 'surface';
+    if (action === 'center') {
+      element('fields').querySelector('[name="center_x"]').value = position[0].toFixed(2);
+      element('fields').querySelector('[name="center_z"]').value = position[2].toFixed(2);
+      fieldDraft = true;
+      editingPick('');
+      tell('Center selected. Preview or apply the spawn edits.');
+      return;
+    }
+    act(action, {x: position[0], z: position[2]}, () => editingPick(''));
+  }
+  function connectEditor() {
+    element('editor').hidden = false;
+    element('spawn').addEventListener('change', event => {
+      if (staged || fieldDraft || inserting()) {
+        event.target.value = editorState?.line ?? '';
+        tell('Apply or discard your edits before changing selection.');
+      } else if (event.target.value) {
+        act('select', {line: Number(event.target.value),
+          point: scene.markers.find(marker => marker.line === Number(event.target.value))?.point ?? null});
+      } else {
+        event.target.value = editorState?.line ?? '';
+      }
+    });
+    element('move').addEventListener('click', () => {
+      editingPick('move');
+      tell('Click or drag on the gameplay surface. Then apply the placement.');
+      refreshPlacement();
+    });
+    for (const input of placementInputs) {
+      input.addEventListener('input', () => {
+        if (!stagePlacement()) return;
+        if (validPlacement()) {
+          staged.position = positionInputs.map(field => field.valueAsNumber);
+          staged.angles = rotationInputs.map(field => field.valueAsNumber);
+          schedule();
+        }
+        refreshPlacement();
+      });
+    }
+    element('apply-placement').addEventListener('click', () => {
+      if (staged && validPlacement()) {
+        const values = Object.fromEntries(axes.flatMap((axis, i) =>
+          [[axis, staged.position[i]], ['angle_' + axis, staged.angles[i]]]));
+        act('place', {point: staged.point, ...values}, cancelPlacement);
+      }
+    });
+    element('cancel-placement').addEventListener('click', cancelPlacement);
+    const form = element('fields');
+    form.addEventListener('input', () => { fieldDraft = true; });
+    const submitFields = apply => act('fields', {apply, previous: fieldsBase, fields: Object.fromEntries(
+      [...form.querySelectorAll('input, select')].map(input => [input.name, input.value]))},
+      () => {fieldDraft = false; fieldSignature = ''; editingPick('');});
+    element('preview-fields').addEventListener('click', () => submitFields(false));
+    element('apply-fields').addEventListener('click', () => submitFields(true));
+    element('discard-fields').addEventListener('click', () => {
+      const localDraft = fieldDraft;
+      fieldDraft = false;
+      fieldSignature = '';
+      editingPick('');
+      if (editorState) renderFields(editorState);
+      if (!localDraft) act('discard_fields');
+    });
+    element('center').addEventListener('click', () => {
+      editingPick('local-center');
+      tell('Click a location on the gameplay surface to set the route center.');
+    });
+    for (const button of document.querySelectorAll('[data-action]')) {
+      button.addEventListener('click', () => {
+        if (staged || fieldDraft || inserting()) tell('Apply or discard your local edits first.');
+        else act(button.dataset.action);
+      });
+    }
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (staged || pickMode === 'move') cancelPlacement();
+      else if (pickMode === 'local-center') editingPick('');
+      else if (pickMode) act('cancel_pick');
+    });
+    const insertForm = element('insert-form');
+    const insertEntity = insertForm.elements.entity;
+    const suggestInsert = () => suggest(insertEntity, insertForm.elements.faction.value);
+    insertEntity.addEventListener('input', suggestInsert);
+    insertEntity.addEventListener('focus', suggestInsert);
+    insertForm.elements.faction.addEventListener('change', suggestInsert);
+    const clearInsertPick = () => {
+      insertPosition = null;
+      element('insert-position').textContent = '';
+      element('clear-insert-pick').hidden = true;
+      if (pickMode === 'local-insert') editingPick('');
+    };
+    const closeInsert = () => {
+      clearInsertPick();
+      element('insert-panel').hidden = true;
+    };
+    const updateInsertCommand = () => {
+      const command = insertForm.elements.command.value;
+      element('insert-extra1').hidden = element('insert-extra2').hidden = command === 'event_add_entity:';
+      element('pick-insert').disabled = !height || command === 'event_add_entity3:';
+      if (command === 'event_add_entity3:') clearInsertPick();
+    };
+    element('open-insert').addEventListener('click', () => {
+      if (!editorState || staged || fieldDraft || inserting()) return;
+      insertForm.reset();
+      suggestInsert();
+      insertForm.elements.anchor.replaceChildren(...editorState.events.map(event =>
+        new Option(`${event.line} · ${event.text}`, event.line)));
+      if (editorState.line !== null) insertForm.elements.anchor.value = editorState.line;
+      updateInsertCommand();
+      element('insert-panel').hidden = false;
+    });
+    insertForm.elements.command.addEventListener('change', updateInsertCommand);
+    element('pick-insert').addEventListener('click', () => {
+      editingPick('local-insert');
+      tell('Click the gameplay surface to pick the new placement.');
+    });
+    element('clear-insert-pick').addEventListener('click', clearInsertPick);
+    element('cancel-insert').addEventListener('click', closeInsert);
+    insertForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const fields = Object.fromEntries(new FormData(insertForm));
+      const anchor = Number(fields.anchor);
+      delete fields.anchor;
+      act('insert', {anchor, fields, location: insertPosition}, closeInsert);
+    });
+    async function poll() {
+      try {
+        if (!busy) {
+          const state = await request('state');
+          if (!busy) await sync(state);
+        }
+      } catch (error) {
+        tell(error.message);
+      }
+      setTimeout(poll, 250);
+    }
+    poll();
+  }
+  function installScene(update, initial = false) {
+    const levelChanged = initial || scene.level !== update.level;
+    const {meshes: newMeshes, textures: newTextures, height: newHeight, ...contents} = update;
+    if (initial || scene.asset_cursor?.[0] !== update.asset_cursor?.[0]) {
+      for (const mesh of meshes.values()) release(mesh);
+      for (const texture of textures.values()) gl.deleteTexture(texture);
+      meshes.clear();
+      textures.clear();
+      texturesFailed.clear();
+    }
+    if (Object.hasOwn(update, 'height')) {
+      height = newHeight && decode(newHeight.values, Float32Array);
+      heightShape = newHeight?.shape;
+    }
+    for (const [key, mesh] of Object.entries(newMeshes)) {
+      const shape = upload(decode(mesh.vertices, Float32Array), decode(mesh.indices, Uint32Array));
+      meshes.set(key, { ...shape, texture: mesh.texture });
+    }
+
+    const activeRoutes = new Map();
+    routes = [];
+    for (const route of contents.routes) {
+      if (route.points.length < 2) continue;
+      const key = JSON.stringify(route.points);
+      let shape = activeRoutes.get(key) ?? routeBuffers.get(key);
+      if (!shape) shape = upload(new Float32Array(route.points.flat()));
+      activeRoutes.set(key, shape);
+      routes.push({ ...shape, aircraft: route.aircraft, path: route.path });
+    }
+    for (const [key, shape] of routeBuffers) {
+      if (!activeRoutes.has(key)) release(shape);
+    }
+    routeBuffers = activeRoutes;
+
+    const positions = contents.markers.flatMap(marker => marker.position);
+    if (positions.length !== markerPositions.length || positions.some((value, i) => value !== markerPositions[i])) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, markerBuffer.positions);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.DYNAMIC_DRAW);
+      markerPositions = positions;
+    }
+    const oldFocus = focus.value === '' ? null : scene.markers[Number(focus.value)];
+    if (levelChanged || contents.markers.length !== scene.markers.length ||
+        contents.markers.some((marker, i) => marker.name !== scene.markers[i].name ||
+          marker.line !== scene.markers[i].line)) {
+      focus.replaceChildren(new Option('Focus on a placement…', ''),
+        ...contents.markers.map((marker, index) => new Option(marker.name, index)));
+      if (!levelChanged && oldFocus) {
+        const index = contents.markers.findIndex(marker => oldFocus.line == null
+          ? marker.point === oldFocus.point : marker.line === oldFocus.line);
+        focus.value = index < 0 ? '' : String(index);
+      }
+    }
+    focus.disabled = !contents.markers.length;
+    scene = contents;
+    [x0, x1, z0, z1] = scene.bounds;
+    range = Math.max(x1 - x0, z1 - z0, 100);
+    world.disabled = !scene.instances.some(instance => instance.layer === 'world');
+    ground.disabled = !meshes.has('ground');
+    if (levelChanged) {
+      world.checked = !world.disabled;
+      ground.checked = world.disabled && !ground.disabled;
+      reset();
+    } else {
+      if (world.disabled && world.checked) ground.checked = !ground.disabled;
+      if (ground.disabled && ground.checked) world.checked = !world.disabled;
+      if (world.disabled) world.checked = false;
+      if (ground.disabled) ground.checked = false;
+    }
+    element('level').textContent = scene.title + (live ? ' · 3D editor' : ' · 3D preview');
+    status();
+    schedule();
+    loadTextures(newTextures, scene.asset_cursor?.[0]);
+  }
+  function loadTextures(entries, epoch) {
+    for (const [name, data] of Object.entries(entries)) {
+      const bitmap = new Image();
+      bitmap.onload = () => {
+        if (epoch !== scene.asset_cursor?.[0]) return;
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        textures.set(name, texture);
+        schedule();
+      };
+      bitmap.onerror = () => {
+        if (epoch !== scene.asset_cursor?.[0]) return;
+        texturesFailed.add(name);
+        status();
+      };
+      const format = name.endsWith('.tga') ? 'png' : 'bmp';
+      bitmap.src = 'data:image/' + format + ';base64,' + data;
+    }
+  }
+  element("reset").addEventListener("click", reset);
+  new ResizeObserver(schedule).observe(canvas);
+  installScene(scene, true);
+  if (live) connectEditor();
+}
+async function start() {
+  try {
+    if (live) {
+      const response = await fetch('scene');
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || 'The desktop editor session is unavailable.');
+      scene = result;
+    }
+    preview();
+  } catch (error) {
+    element("status").textContent = error.message;
+    console.error(error);
+  }
+}
+start();
+</script>

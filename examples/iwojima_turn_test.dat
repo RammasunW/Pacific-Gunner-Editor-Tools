@@ -1,0 +1,240 @@
+event_start_area: 0.0 1
+event_start_level: 0.0 1
+event_add_entity: 0.0 friend sky_day origin
+event_add_entity: 0.0 friend water origin
+event_add_entity: 0.0 friend player_ship player_ship
+event_add_entity: 0.0 enemy j_cruiser L12_Lst_02 move=turn turn_rate=2.0
+event_add_entity: 0.0 enemy j_cruiser L12_Lst_03
+event_add_entity: 0.0 friend E_Sarbachi mtfuckup
+event_add_entity: 0.0 friend E_jIsle04 L12_E_jIsle04
+event_add_entity: 0.0 friend E_jIsle05 L12_E_jIsle05
+event_add_entity: 0.0 friend E_jIsle06 L12_E_jIsle06
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg
+event_add_entity: 0.0 friend a_carrier L12_Carrier_02
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg01
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg03
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg04
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg05
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg06
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg07
+event_add_entity: 0.0 friend e_cornerA L12_e_cornerA
+event_add_entity: 0.0 friend e_cornerB L12_e_cornerB
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg08
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg10
+event_add_entity: 0.0 enemy j_bunker_big L12_j_P_bnkrBg11
+event_add_entity: 0.0 enemy j_bunker_small L12_j_P_bnkrSm03
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_01
+event_add_entity: 0.0 friend a_cruiser L12_Lst_01 move=turn turn_rate=2.0
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_03
+;event_add_entity: 0.0 friend a_lst L12_Lst_02
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_14
+event_add_entity_gun: 0.0 friend a_cruiser L12_Cruiser_02 Cru_3 1
+event_add_entity_gun: 0.0 friend a_cruiser L12_Escort_03 Cru_40 0
+event_add_entity_gun: 0.0 friend a_battleship L12_Bttlship_01 Btl_3b 1
+event_add_entity_gun: 0.0 friend a_escort L12_Escort_02 Esc_20b 1
+event_add_entity_gun: 0.0 friend a_battleship L12_Escort_01 Btl_20 0
+event_add_entity_gun: 0.0 friend a_battleship L12_Bttlship_02 Btl_Mn 0
+event_add_entity_gun: 0.0 friend a_escort L12_Escort_04 Esc_20a 1
+event_add_entity_gun: 0.0 friend a_cruiser L12_Cruiser_01 Cru_50 1 move=turn turn_rate=-2.0
+event_add_entity_gun: 0.0 friend a_destroyer L12_Destryer_01 Des_20b 1
+event_add_entity_gun: 0.0 friend a_destroyer L12_Destryer_02 Des_40 1
+event_add_ammo: 0.0 0 50
+event_add_ammo: 0.0 1 100
+event_add_ammo: 0.0 2 50
+event_add_ammo: 0.0 3 50
+event_add_ammo: 0.0 4 50
+event_add_ammo: 0.0 5 50
+event_add_ammo: 0.0 6 50
+event_add_ammo: 0.0 7 100
+event_add_ammo: 0.0 8 50
+event_add_ammo: 0.0 9 50
+event_set_lens_flare: 0.0 0 0
+event_set_lens_flare: 0.0 1 0
+event_set_lens_flare: 0.0 2 0
+event_set_lens_flare: 0.0 3 0
+event_set_lens_flare: 0.0 4 0
+event_set_lens_flare: 0.0 5 0
+event_set_lens_flare: 0.0 6 0
+event_set_lens_flare: 0.0 7 0
+event_set_lens_flare: 0.0 8 0
+event_set_lens_flare: 0.0 9 0
+event_set_ambient: 0.0 0.64 0.49 0.36
+event_set_sun: 0.0 0.79 0.71 0.67 120.0 40.0 0.0
+event_set_clear_color: 0.0 161.0 151.0 176.0
+event_play_music: 0.0 audio\\music02.wav 1
+event_add_entity3: 0.25 friend wildcat FrPa01a f0 1
+;event_add_entity3: 0.25 enemy cruiser_zero_3 FrPa01a f0 1
+event_text: 0.0 "0439 HOURS, THE BATTLE FOR IWO JIMA" 25.0
+event_play_vo: 0.0 audio\\strtlvl_02_03.wav 0
+event_add_entity3: 0.25 enemy zero_3 FrPa02b f1 1
+event_add_entity3: 0.25 enemy zero_3 FrPa03c f2 1
+event_add_entity3: 0.25 enemy zero_3 FrPa04d f3 1
+event_add_entity3: 0.25 enemy zero_3 FrPa05b f4 1
+event_clear_entity: 0.0 enemy 2
+event_add_entity3: 0.25 enemy zero2_3 FrPa03b f0 2
+event_add_entity3: 0.25 enemy zero2_3 FrPa05c f1 2
+event_add_entity3: 0.25 enemy zero2_3 FrPa05c f2 2
+event_add_entity3: 0.25 enemy zero2_3 FrPa05c f3 2
+event_add_entity3: 0.25 enemy zero2_3 FrPa03b f4 2
+event_clear_entity: 0.0 enemy 4
+event_add_entity3: 0.5 enemy zero2_3 FsPa05b f0 3
+event_add_entity3: 0.5 enemy zero2_3 FsPa05b f1 3
+event_add_entity3: 0.5 enemy zero2_3 FsPa05b f2 3
+event_add_entity3: 0.5 enemy zero2_3 FsPa05b f3 3
+event_add_entity3: 0.5 enemy zero2_3 FsPa05b f4 3
+event_clear_entity: 0.0 enemy 5
+event_play_vo: 0.0 audio\\attack_01_04.wav 0
+event_add_entity3: 0.5 enemy kate_3 TsPa02a f0 4
+event_add_entity3: 0.5 enemy kate_3 TsPa02a f3 4
+event_add_entity3: 0.5 enemy kate_3 TsPa02a f4 4
+event_clear_entity: 0.0 enemy 4
+event_add_entity3: 0.5 enemy kate_3 TsPa03d b0 5
+event_add_entity3: 0.5 enemy kate_3 TsPa03d b2 5
+event_add_entity3: 0.5 enemy kate_3 TsPa03d b4 5
+event_clear_entity: 0.0 enemy 3
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b0 6
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b1 6
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b2 6
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b3 6
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b4 6
+event_clear_entity: 0.0 enemy 0
+event_wait_done: 0.0
+event_text: 0.0 "Wave 1 Complete" 10.0
+event_wait: 8.0
+event_end_wave: 0.0
+event_wait: 0.001
+event_add_ammo: 0.0 0 50
+event_add_ammo: 0.0 1 100
+event_add_ammo: 0.0 2 50
+event_add_ammo: 0.0 3 50
+event_add_ammo: 0.0 4 50
+event_add_ammo: 0.0 5 50
+event_add_ammo: 0.0 6 50
+event_add_ammo: 0.0 7 100
+event_add_ammo: 0.0 8 50
+event_add_ammo: 0.0 9 50
+event_set_lens_flare: 0.0 0 1
+event_set_lens_flare: 0.0 1 0
+event_set_lens_flare: 0.0 2 0
+event_set_lens_flare: 0.0 3 1
+event_set_lens_flare: 0.0 4 1
+event_set_lens_flare: 0.0 5 0
+event_set_lens_flare: 0.0 6 1
+event_set_lens_flare: 0.0 7 0
+event_set_lens_flare: 0.0 8 0
+event_set_lens_flare: 0.0 9 0
+event_set_ambient: 0.0 0.94 0.93 0.87
+event_set_sun: 0.0 1.0 0.96 0.88 400.0 692.0 0.0
+event_set_clear_color: 0.0 99.0 154.0 196.0
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_04
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_06
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_07
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_10
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_02
+event_add_entity: 0.0 friend a_lst L12_Lst_03
+event_add_entity3: 0.25 enemy zero_3 FrPa01a f0 7
+event_text: 0.0 "1019 HOURS, THE BATTLE FOR IWO JIMA" 15.0
+event_play_vo: 0.0 audio\\strtlvl_01_04.wav 0
+event_add_entity3: 0.25 enemy zero_3 FrPa02b f1 7
+event_add_entity3: 0.25 enemy zero_3 FrPa03c f2 7
+event_add_entity3: 0.25 enemy zero_3 FrPa04d f3 7
+event_add_entity3: 0.25 enemy zero_3 FrPa05b f4 7
+event_add_entity3: 0.25 enemy kate2_3 TrPa02a f0 8
+event_add_entity3: 0.25 enemy kate2_3 TrPa03b f3 8
+event_add_entity3: 0.25 enemy kate2_3 TrPa04c f4 8
+event_add_entity3: 0.25 enemy kate2_3 TrPa01d f0 9
+event_add_entity3: 0.25 enemy kate2_3 TrPa01d f3 9
+event_add_entity3: 0.25 enemy kate2_3 TrPa01c f4 9
+event_clear_entity: 0.0 enemy 6
+event_add_entity3: 0.5 enemy zero2_3 FsPa08a f0 10
+event_add_entity3: 0.5 enemy zero2_3 FsPa08a f1 10
+event_add_entity3: 0.5 enemy zero2_3 FsPa08a f2 10
+event_add_entity3: 0.5 enemy zero2_3 FsPa08a f3 10
+event_add_entity3: 0.5 enemy zero2_3 FsPa08a f4 10
+event_clear_entity: 0.0 enemy 7
+event_play_vo: 0.0 audio\\attack_01_01.wav 0
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b0 11
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b1 11
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b2 11
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b3 11
+event_add_entity3: 0.5 enemy zero2_3 FsPa04c b4 11
+event_clear_entity: 0.0 enemy 9
+event_add_entity3: 0.5 enemy kate_3 TsPa03d b0 12
+event_add_entity3: 0.5 enemy kate_3 TsPa03d b2 12
+event_add_entity3: 0.5 enemy kate_3 TsPa03d b4 12
+event_clear_entity: 0.0 enemy 7
+event_add_entity3: 0.5 enemy kate2_3 TsPa06b f0 13
+event_add_entity3: 0.5 enemy kate2_3 TsPa06b f3 13
+event_add_entity3: 0.5 enemy kate2_3 TsPa06b f4 13
+event_clear_entity: 0.0 enemy 4
+event_text: 0.0 "Good Job, Only 4 Enemies left" 10.0
+event_clear_entity: 0.0 enemy 0
+event_wait_done: 0.0
+event_play_vo: 0.0 audio\\wavnd_02_01.wav 0
+event_text: 0.0 "Wave 2 Complete" 10.0
+event_wait: 8.0
+event_end_wave: 0.0
+event_wait: 0.001
+event_add_ammo: 0.0 0 50
+event_add_ammo: 0.0 1 100
+event_add_ammo: 0.0 2 50
+event_add_ammo: 0.0 3 50
+event_add_ammo: 0.0 4 50
+event_add_ammo: 0.0 5 50
+event_add_ammo: 0.0 6 50
+event_add_ammo: 0.0 7 100
+event_add_ammo: 0.0 8 50
+event_add_ammo: 0.0 9 50
+event_set_lens_flare: 0.0 0 1
+event_set_lens_flare: 0.0 1 0
+event_set_lens_flare: 0.0 2 1
+event_set_lens_flare: 0.0 3 1
+event_set_lens_flare: 0.0 4 0
+event_set_lens_flare: 0.0 5 1
+event_set_lens_flare: 0.0 6 1
+event_set_lens_flare: 0.0 7 1
+event_set_lens_flare: 0.0 8 1
+event_set_lens_flare: 0.0 9 1
+event_set_ambient: 0.0 0.94 0.93 0.87
+event_set_sun: 0.0 1.0 0.96 0.88 -600.0 565.0 0.0
+event_set_clear_color: 0.0 99.0 154.0 196.0
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_08
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_09
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_12
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_13
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_11
+event_add_entity: 0.0 friend a_lcs L12_Lndcrft_05
+event_add_entity3: 0.25 enemy zero_3 FrPa01a f0 14
+event_text: 0.0 "1515 HOURS, THE BATTLE FOR IWO JIMA" 15.0
+event_play_vo: 0.0 audio\\wavst_02_01.wav 0
+event_add_entity3: 0.25 enemy zero_3 FrPa02b f1 14
+event_add_entity3: 0.25 enemy zero_3 FrPa03c f2 14
+event_add_entity3: 0.25 enemy zero_3 FrPa04d f3 14
+event_add_entity3: 0.25 enemy zero_3 FrPa05b f4 14
+event_add_entity3: 0.25 enemy zero2_3 FrPa05b f0 15
+event_add_entity3: 0.25 enemy zero2_3 FrPa03a f1 15
+event_add_entity3: 0.25 enemy zero2_3 FrPa03a f2 15
+event_add_entity3: 0.25 enemy zero2_3 FrPa03a f3 15
+event_add_entity3: 0.25 enemy zero2_3 FrPa05b f4 15
+event_clear_entity: 0.0 enemy 8
+event_add_entity3: 0.5 enemy kate_3 TsPa07d b0 16
+event_add_entity3: 0.5 enemy kate_3 TsPa07d b2 16
+event_add_entity3: 0.5 enemy kate_3 TsPa07d b4 16
+event_clear_entity: 0.0 enemy 9
+event_add_entity3: 0.5 enemy kate2_3 TsPa03c f0 17
+event_add_entity3: 0.5 enemy kate2_3 TsPa03c f3 17
+event_add_entity3: 0.5 enemy kate2_3 TsPa03c f4 17
+event_clear_entity: 0.0 enemy 6
+event_add_entity3: 0.5 enemy zero_3 FsPa05a b0 18
+event_add_entity3: 0.5 enemy zero_3 FsPa05a b1 18
+event_add_entity3: 0.5 enemy zero_3 FsPa05a b2 18
+event_add_entity3: 0.5 enemy zero_3 FsPa05a b3 18
+event_add_entity3: 0.5 enemy zero_3 FsPa05a b4 18
+event_clear_entity: 0.0 enemy 0
+event_wait_done: 0.0
+event_play_vo: 0.0 audio\\endlvl_01_01.wav 0
+event_text: 0.0 "LEVEL COMPLETE. GOOD JOB GUNNER" 10.0
+event_wait: 4.0
+event_end_level: 0.0 100 100 50 30 0 0
+event_end_area: 0.0
+event_end:

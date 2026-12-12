@@ -1,0 +1,29 @@
+event_start_area: 0.0 1
+event_start_level: 0.0 1
+event_add_entity: 0.0 friend sky_day origin
+event_add_entity: 0.0 friend water origin
+event_add_entity: 0.0 friend player_ship player_ship
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_south Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_west Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_high Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_north Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_east Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_ne Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_nw Blg_155 1
+event_add_entity_gun: 0.0 friend ellipse_observer ellipse_observer_se Blg_155 1
+event_add_entity: 0.0 enemy j_cruiser ellipse_ship_start move=ellipse center_x=0 center_z=0 radius_x=900 radius_z=400 direction=positive
+event_add_ammo: 0.0 0 100
+event_add_ammo: 0.0 1 100
+event_add_ammo: 0.0 2 100
+event_add_ammo: 0.0 3 100
+event_add_ammo: 0.0 4 100
+event_add_ammo: 0.0 5 100
+event_add_ammo: 0.0 6 100
+event_add_ammo: 0.0 7 100
+event_set_ambient: 0.0 0.94 0.93 0.87
+event_set_sun: 0.0 1.0 0.96 0.88 0.0 800.0 0.0
+event_set_clear_color: 0.0 99.0 154.0 196.0
+event_add_entity3: 0.25 enemy ellipse_plane FrPa01a f0 1
+event_text: 0.0 "ELLIPSE PATROL TEST" 10.0
+event_wait: 9999999.0
+event_end:
