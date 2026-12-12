@@ -1,0 +1,13 @@
+# Later: ship identifiers and level conditions
+
+User request: once movement/event extensions are working, investigate waiting for remaining enemy ships, and conditions referring to one specific ship. The current script has an enemy-plane completion check, while multiple entities can share the same definition name (for example two `j_cruiser` ships). A future design should give each spawned instance a distinct identifier and define its lifetime, duplicate-ID behavior, and semantics on spawn, destruction, removal, level restart and save/load. Conditions should refer to an instance identifier rather than an entity-definition name. This is a future feature; it is not implemented.
+
+## Later: branches, loops and carrier-dependent waves
+
+User wants to investigate real conditions and loops in level scripts, including spawning aircraft only if a particular carrier survives. Instance IDs are the basis for checking a specific carrier, even if several carriers share a definition. Explore at least: conditional blocks evaluated once when reached; waiting for or reacting to an entity's destruction; and repeated plane waves while a carrier remains alive. Decide how spawned aircraft behave after their carrier is destroyed, whether existing aircraft continue, whether plane spawning uses the carrier's live position or only a condition, and how repeat intervals, limits and delays work. Keep aircraft path limitations separate from spawn conditions.
+
+The existing event handler `FUN_0047eef0` walks an event vector, skips already-executed entries, and stops on waits; it resets its scan to the beginning on updates. A backward jump is not automatically sufficient to replay an event because those executed flags and event timing also matter. Forward conditional blocks may be a smaller first step than general goto or loop support. Loops need bounded work per frame and a wait/interval to avoid hanging the game; define nested blocks, validation, missing IDs, duplicate IDs, reset and save/load behavior before implementing. All syntax remains hypothetical. No branch, loop, carrier condition or identifier is implemented yet.
+
+## Progress: specific enemy cruiser
+
+The `entity-id-test` prototype now supports `id=` on `event_add_entity` and `event_add_entity_gun`, plus `event_clear_entity: 0.0 id:NAME 0`. The user verified two otherwise identical enemy cruisers in both destruction orders; runtime diagnostics showed matching destruction states and no ID errors. One level restart reset both IDs. This is still experimental: `event_add_entity3`, other entity types, ambiguous removal, save/load, errors, branches, loops and repeated spawns remain unverified or unimplemented. See `entity-id-test/README.md` for the precise limits.

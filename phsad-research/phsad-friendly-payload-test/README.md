@@ -1,0 +1,9 @@
+# Friendly aircraft payload test
+
+Double-click `Choose targeting test.cmd`, choose the ship-and-aircraft test, load Game 9 and select Okinawa Selection - Water On. The focused scenario includes an A-20, TBF, enemy Ki-43 and Yamato, plus the sky, water, player ship and observers. The separate fighter-only option helps check that payloads are not released at enemy aircraft.
+
+The game checks the exact ammunition names `enemy_bomb`, `enemy_air_torpedo` and `enemy_water_torpedo` for special projectile behavior. This experiment extends those checks to the friendly payload names and substitutes a friendly water-torpedo ammunition definition when a friendly air torpedo enters the water. It retains the prior surface-targeting patch. The native bomb-recognition path may change bomb fall behavior, but the release prediction and actual hit rate are not yet measured. Water-torpedo allegiance, targeting and damage also remain unverified; the game internally assigns torpedoes a special entity type shared by the original torpedo logic.
+
+Keep the recording window open during the test. It writes `payload-track-*.csv` when the game exits, sampling friendly ammunition, special torpedo entities, aircraft and ships at approximately 10 Hz. For torpedo entities, subtype 1 is the air stage and subtype 2 the water stage; these are implementation observations, not proof of ownership or hit attribution. The recorder cannot establish projectile ownership or target selection. Compare visual impacts and, if needed, provide the CSV and debug.txt. A water-stage appearance alone does not prove it damages the correct ship.
+
+The patch was checked against the expected original bytes and its call/jump destinations and scenario definitions were checked structurally. It has not been tested in gameplay. The expanded bomber targeting test remains unchanged.

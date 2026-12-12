@@ -1,0 +1,1 @@
+const fs=require('fs');let b=fs.readFileSync(process.argv[2]);let n=b.readUInt32LE(28),o=32;for(let i=0;i<n;i++){let type=b.toString('ascii',o,o+4),f=b.readUInt32LE(o+4),v=b.readUInt32LE(o+8),a=b.readUInt32LE(o+12),c=b.readUInt32LE(o+16);console.log({o,type,f:f.toString(16),v,a,c});o+=20+24+v*((f&256)?32:24)+2*(a+c);if(o>b.length)break}console.log(o,b.length)

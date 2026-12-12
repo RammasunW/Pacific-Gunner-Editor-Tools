@@ -1,0 +1,15 @@
+# PhSaD model investigation
+
+Source: E:\PHmod\AllData.wpr maps A-6 to 0, P-38 to 22, Iova to 35, and Yamato to 36. The corresponding numbered .W2S files are scene data and numbered subdirectories contain .W2G geometry. AllData\Depends maps original source textures: A-6 84/85, P-38 136/137, Iova 119/120, Yamato 176/177. These IDs are leads, not yet verified texture bindings.
+
+W2S starts with `Whirlwind-IIc Scene` and contains part names, transforms, and hierarchy paths. The A-6 scene includes L/M/H detail levels and propeller and undercarriage parts. W2G starts `Whirlwind-IIc Multi-Geometry`, then a little-endian group count and ITA records. Record headers contain integers and floating-point data; their semantics, scene references, material associations and coordinate transforms have not been validated. Do not import unverified geometry into a game build.
+
+The target build is C:\Users\XYZ\Documents\ChatGPT\reSunshine\friendly-plane-combat-test. It already has friendly aircraft combat, but its README states that the scenario has not been tested in gameplay.
+
+Progress: extract.js decodes ITA geometry blocks with flags 0x12 and 0x112, checks triangle indices and complete file consumption, and exports experimental OBJ geometry with normals and candidate UVs. Four partial geometry exports are included. GeomExp maps file IDs to node names, including Zero high fuselage 23, P-38 high fuselage 23, Iowa main1 70, and Yamato Low 0. These are individual parts, not assembled models. W2S hierarchy and transforms, textures and materials, and target-game integration remain unresolved. Coordinate orientation, UV interpretation and visual correctness are unverified.
+
+A full structural audit now passes for all 491 geometry files across the four selected scenes (823 ITA blocks): record boundaries, triangle index ranges, and exact file lengths. This validates parsing structure only, not visual correctness. `to-x.js` converts extracted OBJ parts to text DirectX .x meshes; four example .x files were generated but have not been loaded by Pacific Gunner. Group transforms, instancing, textures and gameplay definitions still need to be reconstructed.
+
+`assemble.js` now reads named group matrices from W2S and applies them to exported parts, reversing triangle winding for mirrored transforms. `scene-0-partial.obj` and `zero-partial.x` combine six high-detail Zero parts as an experiment. Parent transforms, child geometry, materials, textures and visual appearance remain unverified; this is not yet a complete aircraft or game-ready import.
+
+Additional experimental assembly: scene-22-partial.obj and p38-partial.x combine high-detail P-38 fuselage and wings. batch-ships.js generates rough candidates for Iowa and Yamato from high-detail path names; repeated names are resolved heuristically, parent transforms are not applied, and geometry instance-to-node links are not verified. The resulting iowa-candidate.x and yamato-candidate.x must not be treated as finished ships. No game install or scenario has been modified, and no game load has been tested.

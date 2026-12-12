@@ -1,0 +1,9 @@
+# Philippines selection: Pacific Gunner test
+
+Launch game/PacificGunner-philippines-selection.exe through your usual setup and load Game 1. **Philippines - Water On** is at the former Leyte slot and **Philippines - Water Off** is at the Iwo Jima slot. No sky entity is present. Eight observers are positioned approximately 400 game units above the local surface, or 400 above sea level. The player ship is placed over water.
+
+The source is E:/PHmod/Terra/philipp.raw, interpreted as the inferred 660 x 1080 signed 16-bit big-endian grid. The exact requested 60 x 60 selection is columns [245,305) and rows [726,786), zero-based and end exclusive. Source columns increase in game X and source rows decrease in game Z. At 1,000 game units per source sample, the 1,200 x 1,200 gameplay grid covers approximately 60,000 x 60,000 units. The source outside the selection is clamped to the nearest selected edge; land crosses some boundaries, and the game's expanded-grid lookup also clamps at its edges. The source is not masked to ocean at the edges.
+
+The raw water sentinel -9999 is converted to -50; positive source land is raised to a minimum of 25 and multiplied by 374/346, the same provisional vertical conversion used in the Guam test, not a verified physical unit conversion. Interpolation yields the 1,200 x 1,200 height grid and four 30 x 30-quad visual tiles. The selected raw peak is 2,100; the generated game grid reaches 2,266. The mesh is coarser than the height grid, so visible surfaces and gameplay heights may differ, especially near coasts and peaks. No buildings, airfields or PHSaD textures are imported.
+
+All four meshes were accepted by the game's DirectX parser and file sizes and observer placements were checked. This particular level has not yet been tested in game. As with the Guam test, stock maps use converted x6_ files within this separate copy; compatibility remains unverified in game. Prior game copies remain unchanged.

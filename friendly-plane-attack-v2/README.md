@@ -1,0 +1,5 @@
+# Friendly aircraft targeting experiment
+
+Launch `game\PacificGunner-friendly-target.exe` with `game` as the working directory. Load Game 9 and select Okinawa Selection - Water On (former Leyte slot 27). The Wildcat has a darker purple dot. A stationary enemy cruiser at ellipse_ship_start is the only enemy spawn, alongside the friendly observers. Observe whether the Wildcat attacks the cruiser and whether it attacks or damages friendly objects. It may need time to come into range. This is an experimental build, not yet tested in gameplay.
+
+The new hook changes one aircraft target-selection filter for an ENT_TYPE_FRIEND_PLANE aircraft to accept active enemy types 5, 13, 14 and 15, retaining the original selection for other aircraft. Other selection restrictions and attack routines still apply. Its test definition still uses enemy machine-gun weapons; projectile allegiance, collision and all other targeting paths are not established. The marker texture in this copy uses RGB (100, 0, 180), retaining its original transparency. Executable SHA-256: 0DA497E7F602836FD6A4537BCDD65D6E14FDDE3E4C3A93477073CE0354A60A66.

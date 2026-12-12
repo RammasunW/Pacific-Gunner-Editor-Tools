@@ -1,0 +1,13 @@
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path "$PSScriptRoot\..").Path
+$game = Join-Path $root 'ellipse-speed-comparison-test\game'
+$base = Join-Path $game 'PacificGunner-radar-diagnostic.exe'
+if ((Get-FileHash $base -Algorithm SHA256).Hash -ne '951A291173799105465D887032BEEAC0A91B23AA8D5545F181E9391EADBB8CBB') { throw 'Unexpected baseline executable' }
+Push-Location $root
+try {
+    & gcc -std=c99 -O2 -Wall -Wextra -Werror -DGUN_PAGE_PREVIEW -DGUN_ALLOCATOR_PROBE -DGUN_AMMO_PROBE -DGUN_HUD_PROBE -DGUN_PAGE_ROUTING_PROBE -DGUN_PLAYER_PROBE -DGUN_FIRE_PROBE -shared terrain-minimap-design\terrain_plugin.c terrain-minimap-design\terrain_radar.c terrain-minimap-design\terrain_hooks.s gun-pages-research\page_preview_hook.s gun-pages-research\extended_storage.c gun-pages-research\index_offsets.c gun-pages-research\allocator_routes.c gun-pages-research\allocator_routes.s gun-pages-research\allocator_install_probe.c gun-pages-research\ammo_install_probe.c gun-pages-research\hud_install_probe.c gun-pages-research\hud_page_routes.s gun-pages-research\hud_page_install_probe.c gun-pages-research\getter_install_probe.c gun-pages-research\player_install_probe.c gun-pages-research\fire_install_probe.c -o (Join-Path $game 'terrain-gunfire-probe.dll') -lm
+    if ($LASTEXITCODE) { throw 'Firing probe plugin build failed' }
+    & gcc -std=c99 -O2 -Wall -Wextra -DGUN_FIRE_PROBE terrain-minimap-design\terrain_window_launcher.c -o (Join-Path $game 'Diagnose gun firing.exe')
+    if ($LASTEXITCODE) { throw 'Firing probe launcher build failed' }
+    Get-FileHash (Join-Path $game 'terrain-gunfire-probe.dll'),(Join-Path $game 'Diagnose gun firing.exe') -Algorithm SHA256
+} finally { Pop-Location }

@@ -1,0 +1,38 @@
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern int invoke_page_preview(void *context);
+static void check(int ok,const char *message) {
+    if(!ok){fprintf(stderr,"FAIL: %s (%lu)\n",message,(unsigned long)GetLastError());exit(1);}
+}
+int main(void) {
+    /* Stub the game text constructor, font getter and drawing function. */
+    static const unsigned char construct[]={0x8b,0x44,0x24,0x04,0xa3,0x04,0x30,0x40,0x00,0x89,0xc8,0xc2,0x08,0x00};
+    static const unsigned char getter[]={0xb8,0x01,0x00,0x00,0x00,0xc3};
+    static const unsigned char color[]={0xff,0x05,0x10,0x30,0x40,0x00,
+        0x8b,0x44,0x24,0x1c,0xa3,0x14,0x30,0x40,0x00,
+        0x8b,0x44,0x24,0x20,0xa3,0x18,0x30,0x40,0x00,
+        0x8b,0x44,0x24,0x24,0xa3,0x1c,0x30,0x40,0x00,0xc2,0x28,0x00};
+    static const unsigned char draw[]={0xff,0x05,0x00,0x30,0x40,0x00,
+        0x8b,0x44,0x24,0x14,0xa3,0x08,0x30,0x40,0x00,
+        0x8b,0x44,0x24,0x18,0xa3,0x0c,0x30,0x40,0x00,0xc2,0x20,0x00};
+    check(VirtualAlloc((void *)0x401000,0x3000,MEM_COMMIT,PAGE_EXECUTE_READWRITE)!=0,"map game stubs");
+    memcpy((void *)0x402c25,construct,sizeof construct);
+    memcpy((void *)0x4019b5,getter,sizeof getter);
+    memcpy((void *)0x40178a,getter,sizeof getter);
+    memcpy((void *)0x402f68,color,sizeof color);
+    memcpy((void *)0x4020ef,draw,sizeof draw);
+    *(unsigned *)0x403000=0;
+    check(invoke_page_preview((void *)0x1234),"font hook restores stack");
+    check(*(unsigned *)0x403000==2,"both original and preview draws invoked");
+    check(!strcmp(*(const char **)0x403004,"PAGE 1/2"),"shortened page text");
+    check(*(unsigned *)0x403008==0x3dcccccd && *(unsigned *)0x40300c==0x3f75c28f,"center and vertical coordinates");
+    check(*(unsigned *)0x403010==1,"font color was reset");
+    check(*(unsigned *)0x403014==0 && *(unsigned *)0x403018==0x3f800000 && *(unsigned *)0x40301c==0,"fixed green color");
+    puts("page text hook stack checks passed");
+    return 0;
+}
