@@ -1,58 +1,20 @@
-# Pacific-Gunner-Editor-Tools
-Tools for modifying Pacific Gunner.
+# PHSaD terrain importer for Pacific Gunner
 
-WIP, so far 2 tools are available.
-Vibe coding turns out the be so effective! Big thanks to ChatGPT.
+Convert terrain elevations from *Pearl Harbor: Strike at Dawn*, a separate World War II flight-combat game, into a Pacific Gunner heightmap and matching visible terrain. [Original PHSaD game credits](https://www.mobygames.com/game/42314/pearl-harbor-strike-at-dawn/credits/windows/)
 
-## Map mixing tool (mix_map.py):
-Mixes the height files (.map format) of two maps to generate one map that includes highest points from both maps.
+## What you need
 
-As we know, this game stores map objects and their "collisions" separately. Map objects can be easily accessed and copy-pasted throughout level files. But they don't technically have collisions. Instead, a height file of a level stores the highest points in order to fake map collisions. Heights are stored in a 200x200 grid. Negative numbers represent depth, 0 represents sea level, and positive ones represent ground height.
+- Python 3 with Tk for the desktop importer.
+- The selected region’s original `.raw` file from your own PHSaD `Terra` directory. The source game can stay closed. Iwo Jima, for example, uses `iwo.raw`.
+- A Pacific Gunner installation for play and for the game definition templates used by complete-package export. Heightmap-only export only needs the source terrain.
 
-If you want to combine two maps, let's say Guam and Xmas Island, you need to compare one map file to another and generate a new one that contains the highest heights of both files so that you have map collisions from both levels. This tool makes it easy: we read a height file as a fat 2D grid and simply loop over each value. To use it, run the script, select height file 1 and height file 2 (must be .map formatted like original .map files), and finally select a folder and name the new file with mixed maps! In fact, you can run this several times to combine more than 2 maps together!
+## Convert a selection
 
+1. Run `python make_terrain_viewer.py "path\to\Terra"` and open the resulting `terrain-viewer.html` in your browser. This local file contains the elevation data you supplied.
+2. Pick a region and size, then click the map to copy its selection. The optional mesh margin extends the visible terrain beyond the central collision area.
+3. Run **Import PHSaD Terrain.cmd** or `python terrain_importer_gui.py`. Paste the selection, choose **Save heightmap only** or **Save complete package**, and select the `Terra` directory. Package export also asks for the Pacific Gunner folder.
+4. For a complete package, follow the generated `README.txt` to add the `.map`, DirectX `.x` tiles, and definition and script snippets to a level.
 
-Demonstration: https://youtu.be/G4JtEPnEnz0
+Install in Iwo test requires the separately prepared Iwo test installation. Manual package installation works with the stock-size map format. The playable square is 10,000 × 10,000 game units, and water deepens from about −50 near land to −400 offshore. Aircraft and ship models use a separate conversion workflow.
 
-
-Here is an example of mixing 5 levels with small isles:
-![mapped3](https://user-images.githubusercontent.com/70968294/227723333-317fc7da-5c20-4eba-93d2-3bce3a685f3b.jpg)
-
-
-## Map visualization tool (mapview.py):
-Categorizes and visualizes coordinates from move.dat, the file that stores all coordinates of in-game objects and entities. Coord colors correspond to in-game radar colors (green dots are for map objects).
-
-First, copy and paste the move.dat tool in game's data directory to the tool's directory.
-
-Then, to use the tool, run the script.
-
-`cd` to the folder of the script
-
-then run `python mapview.py`
-
-The UI provides the following functionalities:
-- Load .map file and draw its contour.
-- Load move.dat and draw entities on the map, you can filter them by level. The red arrow indicates the orientation (y-rotation) of the entity.
-- Load pth_area_xyz.dat and draw paths on the map as yellow arrows. Use index -1 for all paths, and any other index for a specific path.
-- Add / edit / delete entries from move.dat and save it as a new file.
-- In "select" mode, drag a dot to modify its location. The new height (y-value) is automatically calculated for you.
-- In "select" mode, scroll up / down to adjust its orientation. Or use "edit" to modify its name and orientation manually.
-- Hover you mouse over a dot to see its details.
-- Click on the map to read its xyz-coordinates (height is automatically calculated).
-
-Known bugs:
-- If a map is completely flat (e.g. Leyte Gulf) there will be an error.
-- After typing the index of a path, you need to manually click up / down in order to view it.
-
-Screenshots:
-
-- All entries in my customized move.dat plotted on the map
-  ![git1](https://github.com/user-attachments/assets/756fb826-1662-4bd3-87d6-6a27b38563e2)
-
-- All entities and all paths in level "Guam"
-  ![git2](https://github.com/user-attachments/assets/047c8658-b6d1-47ee-ac48-1f067c0080a1)
-
-- The path (FrPa01a in level script, or index 96 in pth_area_pearl.dat) of the first aircraft in level "Pearl Harbor" in yellow
-  <img width="1745" height="965" alt="pearl96" src="https://github.com/user-attachments/assets/1da65627-f112-417a-8814-f13bc43df95b" />
-
-
+Use `python import_selection.py --help` for the command-line options or run `python -m unittest test_sea_depth` to check bathymetry.

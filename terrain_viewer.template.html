@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pearl Harbor terrain viewer</title><style>body{background:#111c27;color:#ecf2f4;font:15px system-ui;margin:0}main{max-width:1200px;margin:auto;padding:24px}h1{margin:0 0 6px;font-size:26px}p{color:#bbcbd3;line-height:1.5}label{display:inline-block;margin:8px 16px 8px 0}select,input{font:inherit}canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated;background:#163b54;border:1px solid #496475}small{color:#b1c5cf}button{font:inherit;padding:5px 10px}#mapViewport{width:100%;max-height:70vh;overflow:auto;border:1px solid #496475}#mapWrap{position:relative;display:inline-block;max-width:none;line-height:0;vertical-align:top}#canvas{max-width:none}#zoomLabel{display:inline-block;min-width:4.5em;text-align:center;color:#dbeaf0}#selection{position:absolute;display:none;box-sizing:border-box;border:2px solid #ffe66d;background:rgba(255,230,109,.12);pointer-events:none;box-shadow:0 0 0 1px #252c2d}#meshSelection{position:absolute;display:none;box-sizing:border-box;border:2px dashed #ff7373;background:rgba(255,100,100,.10);pointer-events:none}#selectionInfo{color:#ffe66d;line-height:1.5}#copyText{display:none;width:min(100%,850px);height:95px;background:#1a2b39;color:#fff}canvas{cursor:crosshair}</style></head><body><main><h1>Pearl Harbor terrain viewer</h1><p>Elevation reconstructed from the game's raw grids. Blue marks the −9999 water/no-data sentinel; land colors represent relative elevation. This is a data visualization, not an exact reproduction of the game.</p><label>Region <select id="region"><option value="Hawaii">Hawaii</option><option value="solomon">Solomon Islands</option><option value="marianna">Mariana Islands</option><option value="okinawa">Okinawa</option><option value="iwo">Iwo Jima</option><option value="midway">Midway</option><option value="philipp">Philippines (inferred dimensions)</option></select></label><label>Display <select id="mode"><option value="relief">Shaded elevation</option><option value="elevation">Elevation colors</option><option value="surface">Surface map categories</option></select></label><label><input type="checkbox" id="flip"> Flip vertically</label><button id="save">Save image</button><p id="info"></p><label>Selection size <input id="selectionSize" type="range" min="2" max="480" step="1" value="10"> <input id="selectionNumber" type="number" min="2" max="480" step="1" value="10" aria-label="Selection size in source samples" style="width:6em"> <span id="sizeLabel">10 × 10 samples</span></label><small> Larger selections are scaled down to the original game map.</small><br><label>Extra visual samples per side <input id="meshMargin" type="number" min="0" step="1" value="2" style="width:6em"></label><label><input id="marginAuto" type="checkbox" checked> Use 20% of selection size</label><small> Yellow: collision area. Red dashed: visible mesh. Extra terrain has no matching collision grid; clipped at source edges.</small><p id="selectionInfo">Move over the map to position the 10,000 × 10,000-unit square. Left-click to copy its coordinates.</p><div><button id="zoomOut" type="button" aria-label="Zoom out">−</button> <span id="zoomLabel">100%</span> <button id="zoomIn" type="button" aria-label="Zoom in">+</button> <button id="zoomReset" type="button">Reset zoom</button> <small>Scroll to move around; Ctrl + wheel zooms and Shift + wheel changes square size.</small></div><div id="mapViewport"><div id="mapWrap"><canvas id="canvas"></canvas><div id="meshSelection"></div><div id="selection"></div></div></div><textarea id="copyText" readonly aria-label="Selection coordinates to copy"></textarea><p><small>Hover over the image to inspect a sample. Dimensions for the Philippines are inferred as 660 × 1,080 from row continuity; orientation and elevation units are unverified. Surface categories are shown as arbitrary colors, not known material names. Tiny islands are easiest to see by zooming the browser.</small></p><p id="sample">Move the pointer over the map.</p></main><script>const data=__LOCAL_TERRAIN_DATA__;const dims={Hawaii:[720,480],iwo:[60,240],marianna:[240,960],midway:[60,60],okinawa:[240,180],solomon:[960,600],philipp:[660,1080]};const region=document.getElementById('region'),mode=document.getElementById('mode'),flip=document.getElementById('flip'),canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');for (const option of [...region.options]) if (!Object.hasOwn(data,option.value)) option.remove();let values,types,w,h;function bytes(s){let b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}function render(){[w,h]=dims[region.value];let raw=bytes(data[region.value].raw);values=new Int16Array(w*h);for(let i=0;i<values.length;i++){let x=raw[i*2]*256+raw[i*2+1];values[i]=x>32767?x-65536:x}types=data[region.value].map?bytes(data[region.value].map):null;canvas.width=w;canvas.height=h;let img=ctx.createImageData(w,h),max=0,count=0;for(let v of values)if(v!==-9999){max=Math.max(max,v);count++}for(let y=0;y<h;y++)for(let x=0;x<w;x++){let sy=flip.checked?h-1-y:y,i=sy*w+x,v=values[i],rgb;if(v===-9999)rgb=[23,65,88];else if(mode.value==='surface'&&types){rgb=([[23,65,88],[230,207,146],[100,155,91],[45,112,70],[211,122,103],[163,130,193]][types[i]%6])}else {let t=Math.min(1,v/Math.max(max,1)),r=85+160*t,g=150+80*t,b=82+120*t;if(mode.value==='relief'){let left=values[sy*w+Math.max(0,x-1)],right=values[sy*w+Math.min(w-1,x+1)],up=values[Math.max(0,sy-1)*w+x],down=values[Math.min(h-1,sy+1)*w+x];if(left<0)left=v;if(right<0)right=v;if(up<0)up=v;if(down<0)down=v;let shade=Math.max(.58,Math.min(1.3,1+(left-right+up-down)/350));r*=shade;g*=shade;b*=shade}rgb=[r,g,b]}let j=(y*w+x)*4;img.data[j]=rgb[0];img.data[j+1]=rgb[1];img.data[j+2]=rgb[2];img.data[j+3]=255}ctx.putImageData(img,0,0);document.getElementById('info').textContent=w+' × '+h+' samples · '+count.toLocaleString()+' land samples · highest raw value '+max+(region.value==='philipp'?' · dimensions inferred; no surface map found':'')+(mode.value==='surface'&&!types?' · surface map unavailable; showing elevation':'')}region.onchange=mode.onchange=flip.onchange=render;canvas.onmousemove=e=>{let r=canvas.getBoundingClientRect(),x=Math.min(w-1,Math.floor((e.clientX-r.left)*w/r.width)),y=Math.min(h-1,Math.floor((e.clientY-r.top)*h/r.height)),sy=flip.checked?h-1-y:y,i=sy*w+x;document.getElementById('sample').textContent='Column '+x+', row '+sy+' · raw value '+values[i]+(types?' · surface category '+types[i]:'')};document.getElementById('save').onclick=()=>{let a=document.createElement('a');a.download=region.value+'-terrain.png';a.href=canvas.toDataURL();a.click()};render();
+// The square spans 10 source samples at the provisional 1,000 units/sample.
+const selectionBox=document.getElementById('selection'),selectionInfo=document.getElementById('selectionInfo'),copyText=document.getElementById('copyText');
+const meshBox=document.getElementById('meshSelection'),meshMargin=document.getElementById('meshMargin'),marginAuto=document.getElementById('marginAuto');
+let chosen=null;let squareSamples=10;let lastAnchor=null;const selectionSize=document.getElementById('selectionSize'),selectionNumber=document.getElementById('selectionNumber'),sizeLabel=document.getElementById('sizeLabel');
+function locateSelection(e){
+ const rect=canvas.getBoundingClientRect();
+ const px=Math.max(0,Math.min(w-1,Math.floor((e.clientX-rect.left-canvas.clientLeft)*w/canvas.clientWidth)));
+ const py=Math.max(0,Math.min(h-1,Math.floor((e.clientY-rect.top-canvas.clientTop)*h/canvas.clientHeight)));
+ lastAnchor={px,py};placeSelection(px,py);
+}
+function placeSelection(px,py){
+ const x=Math.max(0,Math.min(w-squareSamples,Math.round(px-squareSamples/2)));
+ const y=Math.max(0,Math.min(h-squareSamples,Math.round(py-squareSamples/2)));
+ const top=flip.checked?h-y-squareSamples:y;
+ chosen={x:x,y:top,displayY:y};
+ const kx=canvas.clientWidth/w,ky=canvas.clientHeight/h;
+ const m=Number(meshMargin.value),ml=Math.min(m,x),mr=Math.min(m,w-(x+squareSamples)),mt=Math.min(m,y),mb=Math.min(m,h-(y+squareSamples));
+ meshBox.style.left=(canvas.offsetLeft+canvas.clientLeft+(x-ml)*kx)+'px';
+ meshBox.style.top=(canvas.offsetTop+canvas.clientTop+(y-mt)*ky)+'px';
+ meshBox.style.width=((squareSamples+ml+mr)*kx)+'px';meshBox.style.height=((squareSamples+mt+mb)*ky)+'px';meshBox.style.display='block';
+ selectionBox.style.left=(canvas.offsetLeft+canvas.clientLeft+x*kx)+'px';
+ selectionBox.style.top=(canvas.offsetTop+canvas.clientTop+y*ky)+'px';
+ selectionBox.style.width=(squareSamples*kx)+'px';selectionBox.style.height=(squareSamples*ky)+'px';selectionBox.style.display='block';
+ selectionInfo.textContent='Collision: '+squareSamples+' × '+squareSamples+' source samples; mesh margin: up to '+meshMargin.value+' samples per side (clipped at source edges) · '+squareSamples+' × '+squareSamples+' source samples · columns '+x+'–'+(x+squareSamples-1)+' · source rows '+top+'–'+(top+squareSamples-1)+' · left-click to copy';
+}
+canvas.addEventListener('mousemove',locateSelection);
+canvas.addEventListener('click',async e=>{
+ if(e.button!==0)return;let margin=meshMargin.valueAsNumber;if(!Number.isInteger(margin)||margin<0||margin>Math.max(w,h)){selectionInfo.textContent='Enter a valid whole-number mesh margin before copying.';return}locateSelection(e);
+ const payload={request:'Import this PHSaD terrain selection into Pacific Gunner',region:region.value,source_file:'Terra/'+region.value+'.raw',source_grid:{width:w,height:h,philippines_dimensions_inferred:region.value==='philipp'},selection:{column_start:chosen.x,column_end_exclusive:chosen.x+squareSamples,row_start:chosen.y,row_end_exclusive:chosen.y+squareSamples,coordinate_system:'zero-based source-file grid; rows increase with file order'},target:{width_game_units:10000,height_game_units:10000,source_samples_per_axis:squareSamples,game_units_per_source_sample:10000/squareSamples,scale_mode:'fit_selection_to_original_map',height_game_units_per_phsad_unit:1,height_scaling:'preserve_source_height_1_to_1'},view_flipped_vertically:flip.checked,mesh_margin_samples:Number(meshMargin.value)};
+ const text='PHSaD terrain selection:\n'+JSON.stringify(payload,null,2);
+ copyText.value=text;
+ try{if(!navigator.clipboard||!window.isSecureContext)throw Error('Clipboard API unavailable');await navigator.clipboard.writeText(text);selectionInfo.textContent='Copied! Paste the selection into the chat.';copyText.style.display='none';}
+ catch(err){copyText.style.display='block';copyText.focus();copyText.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}selectionInfo.textContent=ok?'Copied! Paste the selection into the chat.':'Clipboard unavailable: the selection text below is highlighted; copy it manually.';}
+});
+function clearSelection(){chosen=null;lastAnchor=null;selectionBox.style.display='none';meshBox.style.display='none';copyText.style.display='none';selectionInfo.textContent='Move over the map to position the 10,000 × 10,000-unit square. Left-click to copy its coordinates.'}
+region.addEventListener('change',clearSelection);flip.addEventListener('change',clearSelection);window.addEventListener('resize',clearSelection);
+function updateSelectionSize(){
+ const n=Math.min(Math.max(2,Number(selectionSize.value)),Math.min(w,h));squareSamples=n;selectionSize.value=String(n);selectionNumber.value=String(n);if(marginAuto.checked)meshMargin.value=String(Math.ceil(n*.2));
+ sizeLabel.textContent=n+' × '+n+' samples · '+Math.round(10000/n)+' game units per sample';
+ if(lastAnchor)placeSelection(lastAnchor.px,lastAnchor.py);
+}
+function updateSelectionLimits(){selectionSize.max=selectionNumber.max=String(Math.min(w,h));}
+updateSelectionLimits();selectionSize.addEventListener('input',updateSelectionSize);
+selectionNumber.addEventListener('input',()=>{
+ const n=selectionNumber.valueAsNumber;
+ if(Number.isInteger(n)&&n>=2&&n<=Math.min(w,h)){selectionSize.value=String(n);updateSelectionSize()}
+});
+selectionNumber.addEventListener('change',()=>{
+ const n=selectionNumber.valueAsNumber;
+ if(Number.isInteger(n)){selectionSize.value=String(Math.max(2,Math.min(Math.min(w,h),n)));updateSelectionSize()}
+ else selectionNumber.value=String(squareSamples);
+});
+region.addEventListener('change',()=>{updateSelectionLimits();updateSelectionSize()});
+meshMargin.addEventListener('input',()=>{marginAuto.checked=false;const n=meshMargin.valueAsNumber;if(Number.isInteger(n)&&n>=0&&n<=Math.max(w,h)&&lastAnchor)placeSelection(lastAnchor.px,lastAnchor.py)});
+meshMargin.addEventListener('change',()=>{let n=meshMargin.valueAsNumber;if(!Number.isInteger(n))n=0;meshMargin.value=String(Math.max(0,Math.min(Math.max(w,h),n)));if(lastAnchor)placeSelection(lastAnchor.px,lastAnchor.py)});
+marginAuto.addEventListener('change',()=>{if(marginAuto.checked)updateSelectionSize()});
+updateSelectionSize();
+const mapViewport=document.getElementById('mapViewport'),zoomLabel=document.getElementById('zoomLabel');
+let zoomFactor=1;
+function setZoom(next,anchor){
+ next=Math.max(.25,Math.min(16,next));
+ const vr=mapViewport.getBoundingClientRect(),old=zoomFactor;
+ const ax=anchor?anchor.x-vr.left:mapViewport.clientWidth/2;
+ const ay=anchor?anchor.y-vr.top:mapViewport.clientHeight/2;
+ const mapX=(mapViewport.scrollLeft+ax)/old,mapY=(mapViewport.scrollTop+ay)/old;
+ zoomFactor=next;canvas.style.width=(w*zoomFactor)+'px';canvas.style.height=(h*zoomFactor)+'px';
+ zoomLabel.textContent=Math.round(zoomFactor*100)+'%';
+ mapViewport.scrollLeft=mapX*zoomFactor-ax;mapViewport.scrollTop=mapY*zoomFactor-ay;clearSelection();
+}
+document.getElementById('zoomIn').addEventListener('click',()=>setZoom(zoomFactor*2));
+document.getElementById('zoomOut').addEventListener('click',()=>setZoom(zoomFactor/2));
+document.getElementById('zoomReset').addEventListener('click',()=>setZoom(1));
+mapViewport.addEventListener('wheel',e=>{if(e.shiftKey&&!e.ctrlKey){e.preventDefault();selectionSize.value=String(Math.max(2,Math.min(Math.min(w,h),squareSamples+(e.deltaY<0?1:-1))));updateSelectionSize();return}if(!e.ctrlKey)return;e.preventDefault();setZoom(zoomFactor*(e.deltaY<0?2:.5),{x:e.clientX,y:e.clientY})},{passive:false});
+region.addEventListener('change',()=>{canvas.style.width=(w*zoomFactor)+'px';canvas.style.height=(h*zoomFactor)+'px';mapViewport.scrollLeft=0;mapViewport.scrollTop=0});
+canvas.style.width=(w*zoomFactor)+'px';canvas.style.height=(h*zoomFactor)+'px';
+
+</script></body></html>
