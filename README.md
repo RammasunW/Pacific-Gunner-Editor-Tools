@@ -14,7 +14,9 @@ See [Changes from the original game](CHANGELOG.md) for the script extensions, PH
 
 ## Running the current test build
 
-Use a separate copy of your Windows installation of *Pacific Gunner* for the mod and back up your saves. In an existing modded game folder, start **Experimental 1920x1080 D3D9 wrapper test.exe**. It launches **PacificGunner-wide-d3d9-test.exe** with the matching patch DLL. **F10** pauses or resumes gameplay and **F11** toggles the built-in FPS readout during a mission.
+For the latest audio test, start **Profile 120 Hz stereo audio.exe** with **terrain-stereo.dll** in the same game folder. It uses the gun’s position and viewing direction to adjust engine volume and stereo balance. It also unloads spatial effects on mission exit and logs performance. [Build the stereo variant](BUILD.md#stereo-audio-and-profiling) after building the widescreen executable.
+
+Use a separate copy of your Windows installation of *Pacific Gunner* for the mod and back up your saves. The earlier **Experimental 1920x1080 D3D9 wrapper test.exe** remains available for comparison. Both launchers run **PacificGunner-wide-d3d9-test.exe** with their respective patch DLLs. **F10** pauses or resumes gameplay and **F11** toggles the built-in FPS readout during a mission.
 
 The development build uses crosire’s **d3d8to9** wrapper to translate the game’s Direct3D 8 calls to Direct3D 9. The 120 FPS render cap and 120 Hz simulation have been exercised in gameplay, with performance depending on the graphics adapter and the number of active entities. The launcher targets a secondary monitor when one is available. Reports of missing campaign-map UI and poor performance on some dedicated-GPU configurations still need follow-up.
 

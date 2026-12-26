@@ -16,6 +16,13 @@ static short *map_grid;
 static int map_cols, map_rows;
 static volatile LONG map_serial;
 static char pending_path[MAX_PATH];
+#ifdef PG_UPDATE_PROFILE
+void profile_map(char *out) {
+    EnterCriticalSection(&map_lock);
+    memcpy(out,pending_path,MAX_PATH);
+    LeaveCriticalSection(&map_lock);
+}
+#endif
 static HANDLE (WINAPI *real_create_file)(LPCSTR,DWORD,DWORD,LPSECURITY_ATTRIBUTES,DWORD,DWORD,HANDLE);
 volatile float radar_angle;
 static unsigned pixels[128*128];
@@ -99,6 +106,10 @@ static DWORD WINAPI map_worker(void *unused) {
     log_message(install_scaled_cursor() ? "Gameplay cursor handling installed." : "Gameplay cursor handling could not be installed.");
 #endif
     for (;;) {
+#ifdef PG_NO_AUDIO_COMMITS
+        extern void cpu_sample(void);
+        cpu_sample();
+#endif
 #ifdef PG_HIGH_SIMULATION_RATE
         report_simulation_stall();
 #endif
@@ -453,6 +464,17 @@ BOOL WINAPI DllMain(HINSTANCE instance,DWORD reason,LPVOID reserved) {
             0xa1,0x7c,0xa0,0x69,0x00,0x99,0xb9,0x06,0,0,0,0xf7,0xf9,
             0x8b,0xc2,0x99,0xb9,0x03,0,0,0,0xf7,0xf9
         };
+#ifdef PG_UPDATE_PROFILE
+        extern void profile_dispatch(void);
+        extern int install_boundaries(int (*)(uintptr_t,const unsigned char *,void *));
+        if (!install_boundaries(patch_call)) return FALSE;
+#ifdef PG_AUDIO60
+        extern int install_audio60(int (*)(uintptr_t,const unsigned char *,void *));
+        if (!install_audio60(patch_call)) return FALSE;
+#endif
+        static const unsigned char dispatch[]={0x8b,0xf4,0xff,0x50,0x08};
+        if (!patch_call(0x461338,dispatch,profile_dispatch)) return FALSE;
+#endif
         if (!patch_call(0x4a15cf,event_call,record_script_clock) ||
             !patch_call(0x4a15db,entity_update_call,trace_simulation_entities) ||
             !patch_call(0x78c22c,ship_speed_call,scale_fast_simulation_ship_step) ||

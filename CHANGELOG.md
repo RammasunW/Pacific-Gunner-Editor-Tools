@@ -1,5 +1,13 @@
 # Changes from the original Pacific Gunner
 
+## Stereo audio and simulation profiling
+
+- Added an optional 120 Hz test launcher that skips DirectSound's deferred 3D commits. In earlier tests those calls sometimes blocked the game thread for tens of milliseconds.
+- Spatial effects use pan-capable buffers with software-calculated distance attenuation and stereo balance. The mix updates at 30 Hz, preserves the game's SFX volume and limits the opposite channel reduction to 12 dB. If buffer conversion fails, the profiler records the fallback. Native 3D effects such as Doppler are not reproduced.
+- Stop and unload tracked gameplay spatial sounds when a mission ends. Pausing keeps the sounds allocated. Menu music and interface effects remain available.
+- Added per-entity and call-site timings, collision workload, sound buffer lifetime and playback tracking, CPU counters, and side-by-side diagnostic launchers. Heavy combat can still be limited by collision checks.
+- Christmas Island testing confirmed successful pan writes in both directions and cleanup on exit. Physical speaker orientation still needs listening verification.
+
 This record covers the current integrated test build and the separate reSunshine and PHSaD prototypes that led to it. Gameplay findings are identified where available. A source check, parser check, or diagnostic trace establishes only the behavior it observes.
 
 ## Aircraft and air combat

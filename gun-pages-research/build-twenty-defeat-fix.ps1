@@ -1,8 +1,16 @@
 param([switch]$CollisionPerformance, [switch]$ScaledPresentation, [switch]$NativePresentation,
       [switch]$HighFrameRate, [switch]$HighSimulationRate, [switch]$RadarTextureControl,
-      [switch]$WidePresentation, [switch]$D3D9WrapperTest)
+      [switch]$WidePresentation, [switch]$D3D9WrapperTest, [switch]$UpdateProfile, [switch]$Audio60, [switch]$Audio30,
+      [switch]$NoAudioCommits, [switch]$DistanceAudio, [switch]$StereoAudio)
 
 $ErrorActionPreference = 'Stop'
+if ($StereoAudio) { $DistanceAudio = $true }
+if ($DistanceAudio) { $NoAudioCommits = $true }
+if (@($Audio60,$Audio30,$NoAudioCommits).Where({ $_ }).Count -gt 1) { throw 'Choose one audio mode.' }
+if ($Audio60 -or $Audio30 -or $NoAudioCommits) { $UpdateProfile = $true }
+if ($UpdateProfile) {
+    $NativePresentation = $HighFrameRate = $HighSimulationRate = $WidePresentation = $D3D9WrapperTest = $true
+}
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 $game = Join-Path $root 'twenty-gun-position-test\game'
 $base = Join-Path $game 'PacificGunner-radar-diagnostic.exe'
@@ -54,6 +62,40 @@ if ($RadarTextureControl) {
 }
 Push-Location $root
 try {
+    if ($UpdateProfile) {
+        if ((Get-FileHash "$game\PacificGunner-wide-d3d9-test.exe").Hash -ne '3EC64022EBD44DB0E8BD874741A4916BD3112822D37A50E789BC4E55BC767C8F') { throw 'Unexpected game version' }
+        $pluginName = 'terrain-update-profile.dll'
+        $extraSources += '-DPG_UPDATE_PROFILE'
+        $launcherName = 'Profile simulation 120 Hz.exe'
+        $audioFlags = @()
+        if ($Audio60 -or $Audio30 -or $NoAudioCommits) {
+            $rate = if ($Audio30) { 30 } else { 60 }
+            $pluginName = "terrain-audio$rate.dll"
+            $launcherName = "Profile 120 Hz gameplay $rate Hz audio.exe"
+            $audioFlags = @('-DPG_AUDIO60')
+            if ($Audio30) { $audioFlags += '-DPG_AUDIO30' }
+            if ($NoAudioCommits) {
+                $pluginName = 'terrain-no-commits.dll'
+                $launcherName = 'Profile 120 Hz no 3D commits.exe'
+                $audioFlags += '-DPG_NO_AUDIO_COMMITS'
+                $extraSources += 'terrain-minimap-design\cpu_profile.c'
+                if ($DistanceAudio) {
+                    $pluginName = 'terrain-distance-audio.dll'
+                    $launcherName = 'Profile 120 Hz distance audio.exe'
+                    $audioFlags += '-DPG_DISTANCE_AUDIO'
+                    if ($StereoAudio) {
+                        $pluginName = 'terrain-stereo.dll'
+                        $launcherName = 'Profile 120 Hz stereo audio.exe'
+                        $audioFlags += '-DPG_STEREO_AUDIO'
+                    }
+                }
+            }
+            $extraSources += $audioFlags
+            $extraSources += 'terrain-minimap-design\audio60.c'
+        }
+        & gcc -std=c99 -O2 -Wall -Wextra -mwindows -DMESH_CAPACITY_EXPERIMENT -DSCALED_PRESENTATION_EXPERIMENT -DNATIVE_PRESENTATION_EXPERIMENT -DHIGH_FRAME_RATE_EXPERIMENT -DHIGH_SIMULATION_RATE_EXPERIMENT -DWIDE_PRESENTATION_EXPERIMENT -DD3D9_WRAPPER_TEST -DPG_UPDATE_PROFILE @audioFlags terrain-minimap-design\terrain_window_launcher.c -o (Join-Path $game $launcherName)
+        if ($LASTEXITCODE) { throw 'Profiler launcher build failed' }
+    }
     & gcc -std=c99 -O2 -Wall -Wextra -Werror -DGUN_PAGE_PREVIEW -DGUN_ALLOCATOR_PROBE -DGUN_AMMO_PROBE -DGUN_HUD_PROBE -DGUN_PAGE_ROUTING_PROBE -DGUN_PLAYER_PROBE -DGUN_FIRE_PROBE -DGUN_DIGIT_PROBE -DGUN_SESSION_PROBE -DGUN_SHIP_STATION_PROBE -DGUN_OWNER_PROBE -DGUN_PLANE_STATION_PROBE -DGUN_CORE_PROBE -DGUN_RADAR_PAGE_PROBE -DGUN_WORLD_PROBE -DGUN_AUX_PROBE -DGUN_PAGE_CONTROL_PROBE -DGUN_TWENTY_EXPERIMENT -DGUN_RADAR_ALL_20 -DSTATION_MAX=20 '-Wa,--defsym,GUN_DYNAMIC_PAGE=1' -shared terrain-minimap-design\terrain_plugin.c terrain-minimap-design\terrain_radar.c terrain-minimap-design\terrain_hooks.s gun-pages-research\page_preview_hook.s gun-pages-research\extended_storage.c gun-pages-research\index_offsets.c gun-pages-research\allocator_routes.c gun-pages-research\allocator_routes.s gun-pages-research\allocator_install_probe.c gun-pages-research\ammo_install_probe.c gun-pages-research\hud_install_probe.c gun-pages-research\hud_page_routes.s gun-pages-research\hud_page_install_probe.c gun-pages-research\getter_install_probe.c gun-pages-research\player_install_probe.c gun-pages-research\fire_install_probe.c gun-pages-research\digit_selection.c gun-pages-research\digit_selection_hook.c gun-pages-research\digit_selection_hook.s gun-pages-research\digit_install_probe.c gun-pages-research\storage_session.c gun-pages-research\engine_lifecycle.c gun-pages-research\session_probe.c gun-pages-research\session_probe_hooks.s gun-pages-research\session_install_probe.c gun-pages-research\extended_station_ops.c gun-pages-research\ship_station_override.c gun-pages-research\ship_station_install_probe.c gun-pages-research\ship_owner_relocation.c gun-pages-research\plane_owner_relocation.c gun-pages-research\plane_station_override.c gun-pages-research\plane_station_install_probe.c gun-pages-research\core_station_install_probe.c gun-pages-research\radar_install_probe.c gun-pages-research\radar_label_override.c gun-pages-research\radar_label_install.c gun-variation-patch\station_registry.c gun-pages-research\world_station_install_probe.c gun-pages-research\aux_station_install_probe.c gun-pages-research\page_input.c gun-pages-research\page_input_runtime.c gun-pages-research\twenty_slot_enable.c gun-pages-research\engine_slot_limits.c gun-pages-research\player_limits.c gun-pages-research\ship_owner_limits.c gun-pages-research\plane_owner_limits.c gun-pages-research\radar_all_positions.c gun-pages-research\radar_all_hooks.s gun-pages-research\radar_all_install.c gun-pages-research\radar_digit_width_hook.s @extraSources -o (Join-Path $game $pluginName) -lm
     if ($LASTEXITCODE) { throw 'Experimental compact radar build plugin build failed' }
     if ($ScaledPresentation -or $NativePresentation) {

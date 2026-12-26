@@ -84,6 +84,9 @@ void __attribute__((thiscall)) timed_collision_pass(void *manager) {
         ((pass_fn)0x401401)(manager);
         return;
     }
+#ifdef PG_UPDATE_PROFILE
+    unsigned prior_calls = calls;
+#endif
     QueryPerformanceCounter(&start);
 #ifdef PG_HIGH_SIMULATION_RATE
     set_simulation_phase(SIM_COLLISION);
@@ -95,6 +98,10 @@ void __attribute__((thiscall)) timed_collision_pass(void *manager) {
 #endif
     QueryPerformanceCounter(&end);
     LONGLONG duration = end.QuadPart - start.QuadPart;
+#ifdef PG_UPDATE_PROFILE
+    extern void profile_pairs(LONGLONG,unsigned);
+    profile_pairs(duration,calls-prior_calls);
+#endif
     elapsed += duration;
     if (duration > worst) worst = duration;
 #ifdef PG_HIGH_SIMULATION_RATE

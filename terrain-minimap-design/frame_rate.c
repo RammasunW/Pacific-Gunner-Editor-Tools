@@ -68,7 +68,34 @@ static HRESULT last_present_error;
 static unsigned g4_count, g4_torpedo_count, g4_damaged;
 static volatile LONG phase_stamp;
 static const DWORD tick_mask = 0x0fffffff;
+#ifdef PG_UPDATE_PROFILE
+#include "update_profile.h"
+#ifdef PG_AUDIO60
+extern void audio_report(FILE *,double);
+extern void audio_idle(void);
+extern void audio_battle_state(BOOL loaded);
+#ifdef PG_NO_AUDIO_COMMITS
+extern void cpu_window(FILE *);
+#ifdef PG_STEREO_AUDIO
+static const char frame_log[] = "simulation-stereo.log";
+#elif defined(PG_DISTANCE_AUDIO)
+static const char frame_log[] = "simulation-distance-audio.log";
+#else
+static const char frame_log[] = "simulation-no-commits.log";
+#endif
+#elif defined(PG_AUDIO30)
+static const char frame_log[] = "simulation-audio30.log";
+#else
+static const char frame_log[] = "simulation-audio-unload.log";
+#endif
+#else
+static const char frame_log[] = "simulation-update-detail.log";
+#endif
+#else
 static const char frame_log[] = "simulation-rate-120.log";
+#define PROFILE_BEGIN()
+#define PROFILE_END(field)
+#endif
 static unsigned render_hz = RENDER_HZ;
 unsigned torpedo_radar_palette;
 const float simulation_motion_scale = 0.5f;
@@ -179,7 +206,9 @@ static void sample_g4s(void) {
 void __attribute__((thiscall)) trace_simulation_entities(void *manager) {
     typedef void (__attribute__((thiscall)) *entity_update_fn)(void *);
     set_simulation_phase(SIM_ENTITIES);
+    PROFILE_BEGIN();
     ((entity_update_fn)(uintptr_t)0x78c084)(manager);
+    PROFILE_END(manager);
     set_simulation_phase(SIM_UPDATE);
 }
 
@@ -196,7 +225,9 @@ void __attribute__((thiscall)) update_fast_simulation_player(void *player) {
         before[i] = *rate;
         *rate *= simulation_motion_scale;
     }
+    PROFILE_BEGIN();
     update(player);
+    PROFILE_END(player);
     for (unsigned i = 0; i < sizeof motion_rates / sizeof motion_rates[0]; ++i)
         *(float *)(bytes + motion_rates[i]) = before[i];
 }
@@ -214,7 +245,12 @@ void __attribute__((thiscall)) record_script_clock(void *event_manager) {
     volatile const float *clock = (float *)((unsigned char *)event_manager + 0x2c);
     float before = *clock;
     set_simulation_phase(SIM_SCRIPT);
+#ifdef PG_UPDATE_PROFILE
+    segment(0,clock_ticks());
+#endif
+    PROFILE_BEGIN();
     ((events_fn)(uintptr_t)0x47eef0)(event_manager);
+    PROFILE_END(script);
     set_simulation_phase(SIM_UPDATE);
     float change = *clock - before;
     /* A replaced or reset clock cannot be compared across the transition. */
@@ -253,11 +289,21 @@ void __attribute__((thiscall)) record_simulation_tick(void *game) {
         next_simulation_tick = 0;
     }
 #endif
+#ifdef PG_UPDATE_PROFILE
+    segment(1,start);
+#endif
     ((update_fn)(uintptr_t)0x4a1440)(game);
+#ifdef PG_UPDATE_PROFILE
+    segment(0,clock_ticks());
+#endif
     if (scaled_mission_active()) {
         ++frame.ticks;
 #ifdef PG_HIGH_SIMULATION_RATE
-        update_time += clock_ticks() - start;
+        LONGLONG duration = clock_ticks() - start;
+        update_time += duration;
+#ifdef PG_UPDATE_PROFILE
+        if (duration > profile.peak) profile.peak = duration;
+#endif
 #endif
     }
 #ifdef PG_HIGH_SIMULATION_RATE
@@ -268,7 +314,14 @@ void __attribute__((thiscall)) record_simulation_tick(void *game) {
 void run_frame_scheduler(void *game, unsigned updated) {
     typedef void (__attribute__((thiscall)) *draw_fn)(void *);
     draw_fn draw = (draw_fn)(uintptr_t)0x4a1850;
+#ifdef PG_AUDIO60
+    extern BOOL scaled_battle_loaded(void);
+    audio_battle_state(scaled_battle_loaded());
+#endif
     if (!scaled_mission_active()) {
+#ifdef PG_AUDIO60
+        audio_idle();
+#endif
         frame.next_draw = 0;
         if (updated) draw(game);
         return;
@@ -287,6 +340,9 @@ void run_frame_scheduler(void *game, unsigned updated) {
 #endif
     LONGLONG period = (frame.frequency + cap / 2) / cap;
     if (frame.next_draw == 0) {
+#ifdef PG_NO_AUDIO_COMMITS
+        cpu_window(NULL);
+#endif
         frame.next_draw = now;
         frame.window_start = now;
         frame.window_tick = frame.ticks;
@@ -297,6 +353,9 @@ void run_frame_scheduler(void *game, unsigned updated) {
         script_seconds = 0;
         script_steps = 0;
         update_time = 0;
+#ifdef PG_UPDATE_PROFILE
+        memset(&profile,0,sizeof profile);
+#endif
         draw_time = 0;
         memset(draw_sections, 0, sizeof draw_sections);
         draw_calls = 0;
@@ -363,6 +422,15 @@ static void report_frame_rates(LONGLONG now) {
         if (present_errors)
             fprintf(log, " (last HRESULT 0x%08lx)", (unsigned long)last_present_error);
         if (window_copies) fprintf(log, ", %u direct window copies", window_copies);
+#ifdef PG_UPDATE_PROFILE
+        report_profile(log,ticks,ms,update_time);
+#ifdef PG_AUDIO60
+        audio_report(log,seconds);
+#ifdef PG_NO_AUDIO_COMMITS
+        cpu_window(log);
+#endif
+#endif
+#endif
 #endif
         fputc('\n', log);
         fclose(log);
@@ -372,6 +440,9 @@ static void report_frame_rates(LONGLONG now) {
     frame.window_tick = frame.ticks;
     frame.frames = 0;
     frame.frames_between_ticks = 0;
+#ifdef PG_UPDATE_PROFILE
+    memset(&profile,0,sizeof profile);
+#endif
 #ifdef PG_HIGH_SIMULATION_RATE
     script_seconds = 0;
     script_steps = 0;

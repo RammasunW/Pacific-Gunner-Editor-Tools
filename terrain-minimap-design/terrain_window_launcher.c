@@ -252,7 +252,21 @@ static DWORD WINAPI inject_when_ready(void *unused) {
 #ifdef GUN_STORAGE_PROBE
     snprintf(dll,sizeof dll,"%s\\terrain-gunstorage-probe.dll",game_folder);
 #elif defined(D3D9_WRAPPER_TEST)
+#ifdef PG_STEREO_AUDIO
+    snprintf(dll,sizeof dll,"%s\\terrain-stereo.dll",game_folder);
+#elif defined(PG_DISTANCE_AUDIO)
+    snprintf(dll,sizeof dll,"%s\\terrain-distance-audio.dll",game_folder);
+#elif defined(PG_NO_AUDIO_COMMITS)
+    snprintf(dll,sizeof dll,"%s\\terrain-no-commits.dll",game_folder);
+#elif defined(PG_AUDIO30)
+    snprintf(dll,sizeof dll,"%s\\terrain-audio30.dll",game_folder);
+#elif defined(PG_AUDIO60)
+    snprintf(dll,sizeof dll,"%s\\terrain-audio60.dll",game_folder);
+#elif defined(PG_UPDATE_PROFILE)
+    snprintf(dll,sizeof dll,"%s\\terrain-update-profile.dll",game_folder);
+#else
     snprintf(dll,sizeof dll,"%s\\terrain-wide-d3d9-test.dll",game_folder);
+#endif
 #elif defined(WIDE_PRESENTATION_EXPERIMENT)
     snprintf(dll,sizeof dll,"%s\\terrain-wide-simulation120.dll",game_folder);
 #elif defined(HIGH_SIMULATION_RATE_EXPERIMENT)
