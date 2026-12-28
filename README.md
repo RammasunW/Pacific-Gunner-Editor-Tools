@@ -2,6 +2,13 @@
 
 A Windows mod of *Pacific Gunner*, with a level editor and a terrain importer. The mod expands selectable gun positions, adds friendly aircraft and scripted ship movement, and introduces widescreen rendering and a terrain minimap. The tools work with stock levels and with levels that use the new script options.
 
+## Guides
+
+- [Transfer the stereo preview without imported models](docs/RELEASE.md)
+- [Script reference and tutorials for friendly planes, mounted guns and conditional spawns](docs/SCRIPTING.md)
+- [Contributor handoff for rendering, timing, sound, collision and maps](docs/HANDOFF.md)
+- [Retail memory layout, local co-op and offline aiming research](docs/RETAIL.md)
+
 ## Game changes
 
 - **20 selectable gun positions.** The widescreen console shows both banks with ammo and health. Use **1–0** for positions 1–10 and **Q–P** for 11–20. The minimap labels both banks, and defeat checks include all 20 positions.
